@@ -28,8 +28,8 @@
 		<None Remove="MGroup.Solvers" />
 	</ItemGroup>
 	<ItemGroup>
-	  <ProjectReference Include="..\..\..\..\repos\FEM\src\MGroup.FEM.ConvectionDiffusion\MGroup.FEM.ConvectionDiffusion.csproj" />
-	  <ProjectReference Include="..\..\..\..\repos\NumericalAnalyzers\src\MGroup.NumericalAnalyzers.Discretization\MGroup.NumericalAnalyzers.Discretization.csproj" />
-	  <ProjectReference Include="..\..\..\..\repos\Solvers\src\MGroup.Solvers\MGroup.Solvers.csproj" />
+	  <ProjectReference Include="..\..\src\FEM\src\MGroup.FEM.ConvectionDiffusion\MGroup.FEM.ConvectionDiffusion.csproj" />
+	  <ProjectReference Include="..\..\src\NumericalAnalyzers\src\MGroup.NumericalAnalyzers.Discretization\MGroup.NumericalAnalyzers.Discretization.csproj" />
+	  <ProjectReference Include="..\..\src\Solvers\src\MGroup.Solvers\MGroup.Solvers.csproj" />
 	</ItemGroup>
 </Project>
