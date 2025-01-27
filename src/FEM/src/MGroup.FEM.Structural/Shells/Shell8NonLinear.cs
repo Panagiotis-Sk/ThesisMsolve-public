@@ -21,7 +21,7 @@ namespace MGroup.FEM.Structural.Shells
 	/// <summary>
 	/// Shell elements for 3d problems with material and geometric nonlinearities. Out of plane shear deformation of the modeled shell structure is assumpted.
 	/// Authors: Gerasimos Sotiropoulos
-	/// </summary>
+	/// </summary>//
 	public class Shell8NonLinear : IStructuralElementType
 	{
 		protected readonly static IDofType[] nodalDOFTypes = new IDofType[] { StructuralDof.TranslationX, StructuralDof.TranslationY, StructuralDof.TranslationZ, StructuralDof.RotationX, StructuralDof.RotationY };
