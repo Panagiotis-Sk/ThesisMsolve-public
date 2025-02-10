@@ -176,7 +176,7 @@ namespace MGroup.FEM.Structural.Shells
 			{
 
 				//columns 1:3
-				for (int m = 0; m < 8; m++)
+				for (int m = 0; m < 6; m++)
 				{
 					for (int k = 0; k < 3; k++)
 					{
@@ -188,7 +188,7 @@ namespace MGroup.FEM.Structural.Shells
 				}
 
 				//columns 4:5
-				for (int m = 0; m < 8; m++)
+				for (int m = 0; m < 6; m++)
 				{
 					for (int k = 0; k < 3; k++)
 					{
@@ -236,10 +236,10 @@ namespace MGroup.FEM.Structural.Shells
 				QuadratureForStiffness, tk, shapeFunctions, shapeFunctionsDerivatives);
 			//TODO J_0, J_0b etc. can be cached for not large scale models
 
-			tx_i = new double[8][];
+			tx_i = new double[6][];
 			(tU, tUvec) = Shell6DirectionVectorUtilities.GetInitialDirectionVectorValues(oVn_i);
-			double[][] oV1_i = new double[8][]; //tangent vector ''1'' initial configuration
-			for (int j = 0; j < 8; j++)
+			double[][] oV1_i = new double[6][]; //tangent vector ''1'' initial configuration
+			for (int j = 0; j < 6; j++)
 			{
 				tx_i[j] = new double[] { Nodes[j].X, Nodes[j].Y, Nodes[j].Z, };
 				oV1_i[j] = new double[3];
@@ -251,7 +251,7 @@ namespace MGroup.FEM.Structural.Shells
 			}
 
 			(Matrix[] J_0inv, double[] detJ_0) =
-				JacobianShell8Calculations.GetJ_0invAndDetJ_0(J_0a, Nodes, oVn_i, nGaussPoints);
+				JacobianShell6Calculations.GetJ_0invAndDetJ_0(J_0a, Nodes, oVn_i, nGaussPoints);
 
 			for (int j = 0; j < nGaussPoints; j++)
 			{
@@ -264,7 +264,7 @@ namespace MGroup.FEM.Structural.Shells
 				for (int k = 0; k < 3; k++)
 				{ V3[k] = 0; V1[k] = 0; /* V2[k] = 0; */ }
 
-				for (int k = 0; k < 8; k++)
+				for (int k = 0; k < 6; k++)
 				{
 					for (int l = 0; l < 3; l++)
 					{
@@ -297,11 +297,11 @@ namespace MGroup.FEM.Structural.Shells
 			ck = new double[nGaussPoints][,];
 			for (int j = 0; j < nGaussPoints; j++)
 			{
-				ck[j] = new double[8, 9];
+				ck[j] = new double[6, 9];
 			}
 			for (int j = 0; j < nGaussPoints; j++)
 			{
-				for (int m = 0; m < 8; m++)
+				for (int m = 0; m < 6; m++)
 				{
 					for (int k = 0; k < 3; k++)
 					{
@@ -319,12 +319,12 @@ namespace MGroup.FEM.Structural.Shells
 		{
 			IReadOnlyList<double[]> shapeFunctions = Interpolation.EvaluateFunctionsAtGaussPoints(QuadratureForStiffness);
 			IReadOnlyList<Matrix> shapeFunctionsDerivatives = Interpolation.EvaluateNaturalGradientsAtGaussPoints(QuadratureForStiffness);
-			(Matrix[] ll1, Matrix[] J_0a) = JacobianShell8Calculations.Getll1AndJ_0a(QuadratureForStiffness, tk, shapeFunctions, shapeFunctionsDerivatives);
+			(Matrix[] ll1, Matrix[] J_0a) = JacobianShell6Calculations.Getll1AndJ_0a(QuadratureForStiffness, tk, shapeFunctions, shapeFunctionsDerivatives);
 
 			(Matrix[] J_0inv, double[] detJ_0) =
-				JacobianShell8Calculations.GetJ_0invAndDetJ_0(J_0a, Nodes, oVn_i, nGaussPoints);
+				JacobianShell6Calculations.GetJ_0invAndDetJ_0(J_0a, Nodes, oVn_i, nGaussPoints);
 
-			Matrix[] J_1 = JacobianShell8Calculations.Get_J_1(nGaussPoints, tx_i, tU, J_0a);
+			Matrix[] J_1 = JacobianShell6Calculations.Get_J_1(nGaussPoints, tx_i, tU, J_0a);
 			Matrix[] DefGradTr;
 			Matrix[] GL;
 
@@ -365,11 +365,11 @@ namespace MGroup.FEM.Structural.Shells
 		{
 			IReadOnlyList<double[]> shapeFunctions = Interpolation.EvaluateFunctionsAtGaussPoints(QuadratureForStiffness);
 			IReadOnlyList<Matrix> shapeFunctionsDerivatives = Interpolation.EvaluateNaturalGradientsAtGaussPoints(QuadratureForStiffness);
-			(Matrix[] ll1, Matrix[] J_0a) = JacobianShell8Calculations.Getll1AndJ_0a(QuadratureForStiffness, tk, shapeFunctions, shapeFunctionsDerivatives);
+			(Matrix[] ll1, Matrix[] J_0a) = JacobianShell6Calculations.Getll1AndJ_0a(QuadratureForStiffness, tk, shapeFunctions, shapeFunctionsDerivatives);
 
 			//BL11a etc. are not cached currently(declare here)
 			(Matrix[] J_0inv, double[] detJ_0) =
-				JacobianShell8Calculations.GetJ_0invAndDetJ_0(J_0a, Nodes, oVn_i, nGaussPoints);
+				JacobianShell6Calculations.GetJ_0invAndDetJ_0(J_0a, Nodes, oVn_i, nGaussPoints);
 			Matrix[] BL11a;
 			BL11a = GetBL11a(J_0inv);
 			Matrix[] BL12;
@@ -383,7 +383,7 @@ namespace MGroup.FEM.Structural.Shells
 			BL01plus1_2 = new Matrix[nGaussPoints];
 			for (int j = 0; j < nGaussPoints; j++)
 			{
-				BL[j] = Matrix.CreateZero(6, 40);
+				BL[j] = Matrix.CreateZero(6, 30);
 				BL01plus1_2[j] = Matrix.CreateZero(6, 9);
 			}
 
@@ -391,12 +391,12 @@ namespace MGroup.FEM.Structural.Shells
 			double[][] Fxk = new double[nGaussPoints + 1][];
 			for (int j = 0; j < nGaussPoints + 1; j++)
 			{
-				Fxk[j] = new double[40];
+				Fxk[j] = new double[30];
 			}
 
 			Matrix ll2;
-			ll2 = Matrix.CreateZero(24, 3);
-			for (int j = 0; j < 8; j++)
+			ll2 = Matrix.CreateZero(18, 3);
+			for (int j = 0; j < 6; j++)
 			{
 				for (int k = 0; k < 3; k++)
 				{
@@ -459,14 +459,14 @@ namespace MGroup.FEM.Structural.Shells
 
 			for (int j = 0; j < nGaussPoints; j++)
 			{
-				for (int k = 0; k < 40; k++)
+				for (int k = 0; k < 30; k++)
 				{
 					Fxk[j][k] = 0;
 					for (int m = 0; m < 6; m++)
 					{ Fxk[j][k] += BL[j][m, k] * lastStresses[j][m]; }
 				}
 			}
-			for (int k = 0; k < 40; k++)
+			for (int k = 0; k < 30; k++)
 			{
 				Fxk[nGaussPoints][k] = 0;
 				for (int j = 0; j < nGaussPoints; j++)
@@ -486,9 +486,9 @@ namespace MGroup.FEM.Structural.Shells
 
 			IReadOnlyList<double[]> shapeFunctions = Interpolation.EvaluateFunctionsAtGaussPoints(QuadratureForStiffness);
 			IReadOnlyList<Matrix> shapeFunctionsDerivatives = Interpolation.EvaluateNaturalGradientsAtGaussPoints(QuadratureForStiffness);
-			(Matrix[] ll1, Matrix[] J_0a) = JacobianShell8Calculations.Getll1AndJ_0a(QuadratureForStiffness, tk, shapeFunctions, shapeFunctionsDerivatives);
+			(Matrix[] ll1, Matrix[] J_0a) = JacobianShell6Calculations.Getll1AndJ_0a(QuadratureForStiffness, tk, shapeFunctions, shapeFunctionsDerivatives);
 			(Matrix[] J_0inv, double[] detJ_0) =
-				JacobianShell8Calculations.GetJ_0invAndDetJ_0(J_0a, Nodes, oVn_i, nGaussPoints);
+				JacobianShell6Calculations.GetJ_0invAndDetJ_0(J_0a, Nodes, oVn_i, nGaussPoints);
 			Matrix[] BNL1;
 			BNL1 = GetBNL1(J_0inv);
 			Matrix[] BL13;
@@ -508,12 +508,12 @@ namespace MGroup.FEM.Structural.Shells
 			BL01plus1_2 = new Matrix[nGaussPoints];
 			for (int j = 0; j < nGaussPoints; j++)
 			{
-				BL[j] = Matrix.CreateZero(6, 40);
+				BL[j] = Matrix.CreateZero(6, 30);
 				BL01plus1_2[j] = Matrix.CreateZero(6, 9);
 			}
 			//
-			var ll2 = Matrix.CreateZero(24, 3);
-			for (int j = 0; j < 8; j++)
+			var ll2 = Matrix.CreateZero(18, 3);
+			for (int j = 0; j < 6; j++)
 			{
 				for (int k = 0; k < 3; k++)
 				{
@@ -586,8 +586,8 @@ namespace MGroup.FEM.Structural.Shells
 			for (int j = 0; j < nGaussPoints + 1; j++)
 			{
 
-				KL[j] = Matrix.CreateZero(40, 40);
-				KNL[j] = Matrix.CreateZero(40, 40);
+				KL[j] = Matrix.CreateZero(30, 30);
+				KNL[j] = Matrix.CreateZero(30, 30);
 			}
 
 			for (int j = 0; j < nGaussPoints; j++)
@@ -619,8 +619,8 @@ namespace MGroup.FEM.Structural.Shells
 					}
 				}
 
-				kck[j] = new double[8];
-				for (int k = 0; k < 8; k++)
+				kck[j] = new double[6];
+				for (int k = 0; k < 6; k++)
 				{
 					for (int m = 0; m < 9; m++)
 					{
@@ -629,10 +629,10 @@ namespace MGroup.FEM.Structural.Shells
 				}
 
 
-				var ConsBL = Matrix.CreateZero(6, 40);
+				var ConsBL = Matrix.CreateZero(6, 30);
 				for (int k = 0; k < 6; k++)
 				{
-					for (int l = 0; l < 40; l++)
+					for (int l = 0; l < 30; l++)
 					{
 						for (int m = 0; m < 6; m++)
 						{
@@ -647,17 +647,17 @@ namespace MGroup.FEM.Structural.Shells
 
 			}
 
-			var Kt = Matrix.CreateZero(40, 40);
+			var Kt = Matrix.CreateZero(30, 30);
 			for (int j = 0; j < nGaussPoints; j++)
 			{
 
-				for (int k = 0; k < 40; k++)
+				for (int k = 0; k < 30; k++)
 				{
-					for (int l = 0; l < 40; l++)
+					for (int l = 0; l < 30; l++)
 					{ Kt[k, l] += integrationCoefficient[j] * (KL[j][k, l] + KNL[j][k, l]); }
 				}
 
-				for (int l = 0; l < 8; l++)
+				for (int l = 0; l < 6; l++)
 				{
 					Kt[5 * l + 3, 5 * l + 3] += integrationCoefficient[j] * kck[j][l];
 					Kt[5 * l + 4, 5 * l + 4] += integrationCoefficient[j] * kck[j][l];
@@ -669,16 +669,16 @@ namespace MGroup.FEM.Structural.Shells
 
 		private void UpdateCoordinateData(double[] localdisplacements, out double[][] tx_i)
 		{
-			double[][] ox_i = new double[8][]; // this should be allocated in the constructor
-			for (int j = 0; j < 8; j++)
+			double[][] ox_i = new double[6][]; // this should be allocated in the constructor
+			for (int j = 0; j < 6; j++)
 			{
 				ox_i[j] = new double[] { Nodes[j].X, Nodes[j].Y, Nodes[j].Z, };
 			}
 
 			double ak;
 			double bk;
-			tx_i = new double[8][];
-			for (int k = 0; k < 8; k++)
+			tx_i = new double[6][];
+			for (int k = 0; k < 6; k++)
 			{
 				tx_i[k] = new double[3];
 				for (int l = 0; l < 3; l++)
@@ -693,7 +693,7 @@ namespace MGroup.FEM.Structural.Shells
 				ak_total[k] = localdisplacements[5 * k + 3];
 				bk = localdisplacements[5 * k + 4] - bk_total[k];
 				bk_total[k] = localdisplacements[5 * k + 4];
-				Shell8DirectionVectorUtilities.RotateNodalDirectionVectors(ak, bk, k, tU, tUvec);
+				Shell6DirectionVectorUtilities.RotateNodalDirectionVectors(ak, bk, k, tU, tUvec);
 			}
 		}
 
@@ -773,7 +773,7 @@ namespace MGroup.FEM.Structural.Shells
 
 		public virtual IMatrix StiffnessMatrix()
 		{
-			var Kt = Matrix.CreateZero(40, 40);
+			var Kt = Matrix.CreateZero(30, 30);
 			if (stiffnessCase == 1)
 			{
 				CalculateInitialConfigurationData( out double[][] tx_i);
