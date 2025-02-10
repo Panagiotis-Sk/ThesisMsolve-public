@@ -92,12 +92,12 @@ namespace MGroup.FEM.Structural.Shells
 			Matrix[] BL11a;
 			BL11a = new Matrix[nGaussPoints];
 			for (int j = 0; j < nGaussPoints; j++)
-			{ BL11a[j] = Matrix.CreateZero(6, 9); }
+			{ BL11a[j] = Matrix.CreateZero(6, 6); }
 			for (int j = 0; j < nGaussPoints; j++)
 			{
 				for (int k = 0; k < 6; k++)
 				{
-					for (int l = 0; l < 9; l++)
+					for (int l = 0; l < 6; l++)
 					{ BL11a[j][k, l] = 0; }
 				}
 
@@ -171,7 +171,7 @@ namespace MGroup.FEM.Structural.Shells
 			Matrix[] BL13;
 			BL13 = new Matrix[nGaussPoints];
 			for (int j = 0; j < nGaussPoints; j++)
-			{ BL13[j] = Matrix.CreateZero(9, 40); }
+			{ BL13[j] = Matrix.CreateZero(9, 30); }
 			for (int j = 0; j < nGaussPoints; j++)
 			{
 
