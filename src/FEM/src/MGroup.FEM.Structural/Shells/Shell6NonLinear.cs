@@ -232,7 +232,7 @@ namespace MGroup.FEM.Structural.Shells
 
 			IReadOnlyList<double[]> shapeFunctions = Interpolation.EvaluateFunctionsAtGaussPoints(QuadratureForStiffness);
 			IReadOnlyList<Matrix> shapeFunctionsDerivatives = Interpolation.EvaluateNaturalGradientsAtGaussPoints(QuadratureForStiffness);
-			(Matrix[] ll1, Matrix[] J_0a) = JacobianShell8Calculations.Getll1AndJ_0a(
+			(Matrix[] ll1, Matrix[] J_0a) = JacobianShell6Calculations.Getll1AndJ_0a(
 				QuadratureForStiffness, tk, shapeFunctions, shapeFunctionsDerivatives);
 			//TODO J_0, J_0b etc. can be cached for not large scale models
 
