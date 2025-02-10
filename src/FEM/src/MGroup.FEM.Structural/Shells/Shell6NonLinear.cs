@@ -92,12 +92,12 @@ namespace MGroup.FEM.Structural.Shells
 			Matrix[] BL11a;
 			BL11a = new Matrix[nGaussPoints];
 			for (int j = 0; j < nGaussPoints; j++)
-			{ BL11a[j] = Matrix.CreateZero(6, 6); }
+			{ BL11a[j] = Matrix.CreateZero(6, 9); }
 			for (int j = 0; j < nGaussPoints; j++)
 			{
 				for (int k = 0; k < 6; k++)
 				{
-					for (int l = 0; l < 6; l++)
+					for (int l = 0; l < 9; l++)
 					{ BL11a[j][k, l] = 0; }
 				}
 
@@ -237,7 +237,7 @@ namespace MGroup.FEM.Structural.Shells
 			//TODO J_0, J_0b etc. can be cached for not large scale models
 
 			tx_i = new double[8][];
-			(tU, tUvec) = Shell8DirectionVectorUtilities.GetInitialDirectionVectorValues(oVn_i);
+			(tU, tUvec) = Shell6DirectionVectorUtilities.GetInitialDirectionVectorValues(oVn_i);
 			double[][] oV1_i = new double[8][]; //tangent vector ''1'' initial configuration
 			for (int j = 0; j < 8; j++)
 			{
