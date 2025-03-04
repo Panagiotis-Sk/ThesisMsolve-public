@@ -49,7 +49,7 @@ namespace MGroup.FEM.Structural.Tests.ExampleModels
 						model.NodesDictionary[elementData[i, 5 + 1]],
 					},
 					new ShellElasticMaterial3D(youngModulus: 2e+08, poissonRation: 0.3, shearCorrectionCoefficientK: 5 / 6d),
-					GaussLegendre3D.GetQuadratureWithOrder(orderXi: 3, orderEta: 3, orderZeta: 2)
+                    TriangularPrism3D.GetQuadratureWithOrder(inPlaneOrder: 2, orderZeta: 2)
 				)
 				{
 					ID = i + 1,
