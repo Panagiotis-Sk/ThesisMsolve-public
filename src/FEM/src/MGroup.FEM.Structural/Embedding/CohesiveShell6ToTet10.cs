@@ -55,23 +55,23 @@ namespace MGroup.FEM.Structural.Embedding
 		private double[][] ox_i_shell_midsurface;
 
 		/// <summary>
-		/// Initial nodel coordinates of 16 node inner cohesive element
+		/// Initial nodel coordinates of 12 node inner cohesive element
 		/// </summary>
 		private double[][] ox_i;
 
 		/// <summary>
-		/// Unrolled current nodal coordinates of 16 node inner cohesive element
+		/// Unrolled current nodal coordinates of 12 node inner cohesive element
 		/// </summary>
 		private double[] x_local;
 
 		/// <summary>
 		/// Auxiliary variables for calculating rotations and updating the element's direction vectors.
 		/// </summary>      
-		private double[] ak_total = new double[8];
-		private double[] bk_total = new double[8];
+		private double[] ak_total = new double[6];
+		private double[] bk_total = new double[6];
 		public bool MatrixIsNotInitialized = true;
 
-		public CohesiveShell8ToHexa20(IReadOnlyList<INode> nodes, ICohesiveZoneMaterial material, IQuadrature2D quadratureForStiffness)
+		public CohesiveShell6ToTet10(IReadOnlyList<INode> nodes, ICohesiveZoneMaterial material, IQuadrature2D quadratureForStiffness)
 		{
 			this.QuadratureForStiffness = quadratureForStiffness;
 			this.nGaussPoints = quadratureForStiffness.IntegrationPoints.Count;
@@ -104,8 +104,8 @@ namespace MGroup.FEM.Structural.Embedding
 
 		private void GetInitialGeometricDataForMidsurface() 
 		{
-			ox_i_shell_midsurface = new double[8][];
-			for (int j = 0; j < 8; j++)
+			ox_i_shell_midsurface = new double[6][];
+			for (int j = 0; j < 6; j++)
 			{
 				ox_i_shell_midsurface[j] = new double[] { Nodes[j].X, Nodes[j].Y, Nodes[j].Z, };
 			}
@@ -115,13 +115,13 @@ namespace MGroup.FEM.Structural.Embedding
 		{
 			double ak;
 			double bk;
-			tx_i_shell_midsurface = new double[8][];
-			for (int j = 0; j < 8; j++)
+			tx_i_shell_midsurface = new double[6][];
+			for (int j = 0; j < 6; j++)
 			{
 				tx_i_shell_midsurface[j] = new double[3];
 			}
 
-			for (int k = 0; k < 8; k++)
+			for (int k = 0; k < 6; k++)
 			{
 				for (int l = 0; l < 3; l++)
 				{
@@ -136,37 +136,37 @@ namespace MGroup.FEM.Structural.Embedding
 				ak_total[k] = localdisplacements[5 * k + 3];
 				bk = localdisplacements[5 * k + 4] - bk_total[k];
 				bk_total[k] = localdisplacements[5 * k + 4];
-				Shell8DirectionVectorUtilities.RotateNodalDirectionVectors(ak, bk, k, tU, tUvec);
+				Shell6DirectionVectorUtilities.RotateNodalDirectionVectors(ak, bk, k, tU, tUvec);
 			}
 		}
 
 		private void GetInitialGeometricDataAndInitializeMatrices() 
 		{
-			(tU, tUvec) = Shell8DirectionVectorUtilities.GetInitialDirectionVectorValues(oVn_i);
+			(tU, tUvec) = Shell6DirectionVectorUtilities.GetInitialDirectionVectorValues(oVn_i);
 			this.GetInitialGeometricDataForMidsurface();
-			ox_i = new double[16][];
+			ox_i = new double[12][];
 			if (ShellElementSide == 0)
 			{
-				for (int j = 0; j < 8; j++)
+				for (int j = 0; j < 6; j++)
 				{
 					ox_i[j] = new double[] { ox_i_shell_midsurface[j][0]-0.5* tk[j] * tU[j][3], ox_i_shell_midsurface[j][1] - 0.5 * tk[j] * tU[j][4],
 											 ox_i_shell_midsurface[j][2]-0.5* tk[j] * tU[j][5], };
 				}
-				for (int j = 8; j < 16; j++)
+				for (int j = 6; j < 12; j++)
 				{ ox_i[j] = new double[] { Nodes[j].X, Nodes[j].Y, Nodes[j].Z, }; }
 			}
 			else
 			{
-				for (int j = 0; j < 8; j++)
-				{ ox_i[j] = new double[] { Nodes[j + 8].X, Nodes[j + 8].Y, Nodes[j + 8].Z, }; }
-				for (int j = 8; j < 16; j++)
+				for (int j = 0; j < 6; j++)
+				{ ox_i[j] = new double[] { Nodes[j + 6].X, Nodes[j + 6].Y, Nodes[j + 6].Z, }; }
+				for (int j = 6; j < 12; j++)
 				{
-					ox_i[j] = new double[] { ox_i_shell_midsurface[j-8][0]+0.5* tk[j-8] * tU[j-8][3], ox_i_shell_midsurface[j-8][1] + 0.5 * tk[j-8] * tU[j-8][4],
-											 ox_i_shell_midsurface[j-8][2]+0.5* tk[j-8] * tU[j-8][5], };
+					ox_i[j] = new double[] { ox_i_shell_midsurface[j-6][0]+0.5* tk[j-6] * tU[j-6][3], ox_i_shell_midsurface[j-6][1] + 0.5 * tk[j-6] * tU[j-6][4],
+											 ox_i_shell_midsurface[j-6][2]+0.5* tk[j-6] * tU[j-6][5], };
 				}
 			}
 
-			x_local = new double[48];
+			x_local = new double[36];
 		}
 
 		private double[][] UpdateCoordinateDataAndCalculateDisplacementVector(double[] localdisplacements)
@@ -175,8 +175,8 @@ namespace MGroup.FEM.Structural.Embedding
 			IReadOnlyList<double[]> N1 = interpolation.EvaluateFunctionsAtGaussPoints(QuadratureForStiffness);
 			IReadOnlyList<Matrix> N3 = interpolation.EvaluateN3ShapeFunctionsReorganized(QuadratureForStiffness);
 
-			double[,] u_prok = new double[3, 8];
-			double[,] x_bar = new double[3, 8];
+			double[,] u_prok = new double[3, 6];
+			double[,] x_bar = new double[3, 6];
 
 			double[] e_ksi = new double[3];
 			double e_ksi_norm;
@@ -208,45 +208,45 @@ namespace MGroup.FEM.Structural.Embedding
 			// Update x_local
 			if (ShellElementSide == 0)
 			{
-				for (int j = 0; j < 8; j++)
+				for (int j = 0; j < 6; j++)
 				{
 					for (int k = 0; k < 3; k++)
 					{
 						x_local[3 * j + k] = tx_i_shell_midsurface[j][k] - 0.5 * tk[j] * tU[j][3 + k];
 					}
 				}
-				for (int j = 8; j < 16; j++)
+				for (int j = 6; j < 2; j++)
 				{
 					for (int k = 0; k < 3; k++)
 					{
-						x_local[3 * j + k] = ox_i[j][k] + localdisplacements[40 + 3 * (j - 8) + k];
+						x_local[3 * j + k] = ox_i[j][k] + localdisplacements[30 + 3 * (j - 6) + k];
 					}
 				}
 			}
 			else
 			{
-				for (int j = 0; j < 8; j++)
+				for (int j = 0; j < 6; j++)
 				{
 					for (int k = 0; k < 3; k++)
 					{
-						x_local[3 * j + k] = ox_i[j][k] + localdisplacements[40 + 3 * j + k];
+						x_local[3 * j + k] = ox_i[j][k] + localdisplacements[30 + 3 * j + k];
 					}
 				}
-				for (int j = 8; j < 16; j++)
+				for (int j = 6; j < 12; j++)
 				{
 					for (int k = 0; k < 3; k++)
 					{
-						x_local[3 * j + k] = tx_i_shell_midsurface[j - 8][k] + 0.5 * tk[j - 8] * tU[j - 8][3 + k];
+						x_local[3 * j + k] = tx_i_shell_midsurface[j - 6][k] + 0.5 * tk[j - 6] * tU[j - 6][3 + k];
 					}
 				}
 			}
 
-			for (int j = 0; j < 8; j++)
+			for (int j = 0; j < 6; j++)
 			{
 				for (int k = 0; k < 3; k++)
 				{
-					u_prok[k, j] = x_local[k + 3 * j] - x_local[24 + k + 3 * j];
-					x_bar[k, j] = x_local[k + 3 * j] + x_local[24 + k + 3 * j];
+					u_prok[k, j] = x_local[k + 3 * j] - x_local[18 + k + 3 * j];
+					x_bar[k, j] = x_local[k + 3 * j] + x_local[18 + k + 3 * j];
 				}
 			}
 
@@ -257,7 +257,7 @@ namespace MGroup.FEM.Structural.Embedding
 				{
 					e_ksi[l] = 0;
 					e_heta[l] = 0;
-					for (int m = 0; m < 8; m++) // must be 4 in cohesive 8-node
+					for (int m = 0; m < 6; m++) // must be 4 in cohesive 8-node
 					{
 						e_ksi[l] += shapeFunctionDerivatives[npoint1][0, m] * x_bar[l, m];
 						e_heta[l] += shapeFunctionDerivatives[npoint1][1, m] * x_bar[l, m];
@@ -284,7 +284,7 @@ namespace MGroup.FEM.Structural.Embedding
 				{ u[l] = 0; }
 				for (int l = 0; l < 3; l++)
 				{
-					for (int m = 0; m < 8; m++)  // must be changed for cohesive 8-nodes
+					for (int m = 0; m < 6; m++)  // must be changed for cohesive 8-nodes
 					{
 						u[l] += u_prok[l, m] * N1[npoint1][m];
 					}
@@ -309,7 +309,7 @@ namespace MGroup.FEM.Structural.Embedding
 
 			double[] integrationsCoeffs = new double[nGaussPoints];
 			Matrix[] RtN3 = new Matrix[nGaussPoints];
-			double[,] x_bar = new double[3, 8];
+			double[,] x_bar = new double[3, 6];
 
 			double[] e_1 = new double[3];
 			double[] e_2 = new double[3];
@@ -328,11 +328,11 @@ namespace MGroup.FEM.Structural.Embedding
 			for (int j = 0; j < nGaussPoints; j++)
 			{ R[j] = Matrix.CreateZero(3, 3); }
 
-			for (int j = 0; j < 8; j++)
+			for (int j = 0; j < 6; j++)
 			{
 				for (int k = 0; k < 3; k++)
 				{
-					x_bar[k, j] = x_local[k + 3 * j] + x_local[24 + k + 3 * j];
+					x_bar[k, j] = x_local[k + 3 * j] + x_local[18 + k + 3 * j];
 				}
 			}
 
@@ -343,7 +343,7 @@ namespace MGroup.FEM.Structural.Embedding
 				double[] e_heta = new double[3];
 				for (int l = 0; l < 3; l++)
 				{
-					for (int m = 0; m < 8; m++) // must be 4 in cohesive 8-nodes
+					for (int m = 0; m < 6; m++) // must be 4 in cohesive 8-nodes
 					{
 						e_ksi[l] += shapeFunctionDerivatives[npoint1][0, m] * x_bar[l, m];
 						e_heta[l] += shapeFunctionDerivatives[npoint1][1, m] * x_bar[l, m];
@@ -388,14 +388,14 @@ namespace MGroup.FEM.Structural.Embedding
 		private double[,] CalculateTMatrix()
 		{
 			double[,] T;
-			T = new double[24, 40];
+			T = new double[18, 30];
 			double[,] eye3 = new double[3, 3];
 			for (int m = 0; m < 3; m++)
 			{
 				eye3[m, m] = 1;
 			}
 
-			for (int m = 0; m < 8; m++)
+			for (int m = 0; m < 6; m++)
 			{
 				for (int n = 0; n < 3; n++)
 				{
@@ -408,7 +408,7 @@ namespace MGroup.FEM.Structural.Embedding
 
 			if (ShellElementSide == 0)
 			{
-				for (int m = 0; m < 8; m++)
+				for (int m = 0; m < ; m++)
 				{
 					for (int n = 0; n < 3; n++)
 					{
@@ -419,7 +419,7 @@ namespace MGroup.FEM.Structural.Embedding
 			}
 			else
 			{
-				for (int m = 0; m < 8; m++)
+				for (int m = 0; m < 6; m++)
 				{
 					for (int n = 0; n < 3; n++)
 					{
@@ -435,33 +435,33 @@ namespace MGroup.FEM.Structural.Embedding
 		private double[] MultiplyForcesForEmbedding(double[] fxk1_coh)
 		{
 			double[,] T = CalculateTMatrix();
-			double[] fxk2_coh = new double[64];
+			double[] fxk2_coh = new double[48];
 			if (ShellElementSide == 0)
 			{
-				for (int n = 0; n < 40; n++)
+				for (int n = 0; n < 30; n++)
 				{
-					for (int p = 0; p < 24; p++)
+					for (int p = 0; p < 18; p++)
 					{
 						fxk2_coh[n] += T[p, n] * fxk1_coh[p];
 					}
 				}
-				for (int n = 40; n < 64; n++) //24 dof values will be updated starting from index n-16 = 40-16
+				for (int n = 30; n < 48; n++) //18 dof values will be updated starting from index n-16 = 30-16
 				{
-					fxk2_coh[n] = fxk1_coh[n - 16];
+					fxk2_coh[n] = fxk1_coh[n - 12];
 				}
 
 			}
 			else
 			{
-				for (int n = 0; n < 24; n++)
+				for (int n = 0; n < 18; n++)
 				{
-					fxk2_coh[40 + n] = fxk1_coh[n];
+					fxk2_coh[30 + n] = fxk1_coh[n];
 				}
-				for (int n = 0; n < 40; n++)
+				for (int n = 0; n < 30; n++)
 				{
-					for (int p = 0; p < 24; p++)
+					for (int p = 0; p < 18; p++)
 					{
-						fxk2_coh[n] += T[p, n] * fxk1_coh[p + 24];
+						fxk2_coh[n] += T[p, n] * fxk1_coh[p + 18];
 					}
 				}
 			}
@@ -472,115 +472,115 @@ namespace MGroup.FEM.Structural.Embedding
 		private double[,] MultiplyStifnessMatrixForEmbedding(double[,] k_element_coh)
 		{
 			double[,] T = CalculateTMatrix();
-			double[,] k_element_coh2 = new double[64, 64];
-			double[,] Kii_A = new double[24, 40];
+			double[,] k_element_coh2 = new double[48, 48];
+			double[,] Kii_A = new double[18, 30];
 			if (ShellElementSide == 0)
 			{
-				for (int n = 0; n < 24; n++)
+				for (int n = 0; n < 18; n++)
 				{
-					for (int p = 0; p < 40; p++)
+					for (int p = 0; p < 30; p++)
 					{
-						for (int k = 0; k < 24; k++)
+						for (int k = 0; k < 18; k++)
 						{
 							Kii_A[n, p] += k_element_coh[n, k] * T[k, p];
 						}
 					}
 				}
 
-				for (int n = 0; n < 40; n++)
+				for (int n = 0; n < 30; n++)
 				{
-					for (int p = 0; p < 40; p++)
+					for (int p = 0; p < 30; p++)
 					{
-						for (int k = 0; k < 24; k++)
+						for (int k = 0; k < 18; k++)
 						{
 							k_element_coh2[n, p] += T[k, n] * Kii_A[k, p];
 						}
 					}
 				}
 
-				for (int n = 0; n < 40; n++)
+				for (int n = 0; n < 30; n++)
 				{
-					for (int p = 0; p < 24; p++)
+					for (int p = 0; p < 18; p++)
 					{
-						for (int k = 0; k < 24; k++)
+						for (int k = 0; k < 18; k++)
 						{
-							k_element_coh2[n, 40 + p] += T[k, n] * k_element_coh[k, 24 + p];
+							k_element_coh2[n, 30 + p] += T[k, n] * k_element_coh[k, 18 + p];
 						}
 					}
 				}
 
-				for (int n = 0; n < 24; n++)
+				for (int n = 0; n < 18; n++)
 				{
-					for (int p = 0; p < 40; p++)
+					for (int p = 0; p < 30; p++)
 					{
-						for (int k = 0; k < 24; k++)
+						for (int k = 0; k < 18; k++)
 						{
-							k_element_coh2[40 + n, p] += k_element_coh[24 + n, k] * T[k, p];
+							k_element_coh2[30 + n, p] += k_element_coh[18 + n, k] * T[k, p];
 						}
 					}
 				}
 
 				// Bottom right submatrix of Tt * K * T
-				for (int n = 0; n < 24; n++)
+				for (int n = 0; n < 18; n++)
 				{
-					for (int p = 0; p < 24; p++)
+					for (int p = 0; p < 18; p++)
 					{
-						k_element_coh2[40 + n, 40 + p] = k_element_coh[24 + n, 24 + p];
+						k_element_coh2[30 + n, 30 + p] = k_element_coh[18 + n, 18 + p];
 					}
 				}
 			}
 			else
 			{
-				for (int n = 0; n < 24; n++)
+				for (int n = 0; n < 18; n++)
 				{
-					for (int p = 0; p < 40; p++)
+					for (int p = 0; p < 30; p++)
 					{
-						for (int k = 0; k < 24; k++)
+						for (int k = 0; k < 18; k++)
 						{
-							Kii_A[n, p] += k_element_coh[24 + n, 24 + k] * T[k, p];
+							Kii_A[n, p] += k_element_coh[18 + n, 18 + k] * T[k, p];
 						}
 					}
 				}
 
 				// Copy upper left submatrix of Tt*K*T to bottom right
-				for (int n = 0; n < 24; n++)
+				for (int n = 0; n < 18; n++)
 				{
-					for (int p = 0; p < 24; p++)
+					for (int p = 0; p < 18; p++)
 					{
-						k_element_coh2[40 + n, 40 + p] = k_element_coh[n, p];
+						k_element_coh2[30 + n, 30 + p] = k_element_coh[n, p];
 					}
 				}
 
 				// Copy upper right submatrix of Tt*K*T to bottom left
-				for (int n = 0; n < 24; n++)
+				for (int n = 0; n < 18; n++)
 				{
-					for (int p = 0; p < 40; p++)
+					for (int p = 0; p < 30; p++)
 					{
-						for (int k = 0; k < 24; k++)
+						for (int k = 0; k < 18; k++)
 						{
-							k_element_coh2[40 + n, p] += k_element_coh[n, 24 + k] * T[k, p];
+							k_element_coh2[30 + n, p] += k_element_coh[n, 18 + k] * T[k, p];
 						}
 					}
 				}
 
 				// submatrix 21 Tt_K_T -->12
-				for (int n = 0; n < 40; n++)
+				for (int n = 0; n < 30; n++)
 				{
-					for (int p = 0; p < 24; p++)
+					for (int p = 0; p < 18; p++)
 					{
-						for (int k = 0; k < 24; k++)
+						for (int k = 0; k < 18; k++)
 						{
-							k_element_coh2[n, 40 + p] += T[k, n] * k_element_coh[24 + k, p];
+							k_element_coh2[n, 30 + p] += T[k, n] * k_element_coh[18 + k, p];
 						}
 					}
 				}
 
 				// submatrix 22 of Tt_K_T  -->11
-				for (int n = 0; n < 40; n++)
+				for (int n = 0; n < 30; n++)
 				{
-					for (int p = 0; p < 40; p++)
+					for (int p = 0; p < 30; p++)
 					{
-						for (int k = 0; k < 24; k++)
+						for (int k = 0; k < 18; k++)
 						{
 							k_element_coh2[n, p] += T[k, n] * Kii_A[k, p];
 						}
@@ -594,8 +594,8 @@ namespace MGroup.FEM.Structural.Embedding
 
 		private double[] UpdateResponseIntegral(Matrix[] RtN3, double[] integrationCoeffs)
 		{
-			double[] fxk2_coh = new double[64];
-			double[] fxk1_coh = new double[48]; // TODO: must be 24 in cohesive 8 node
+			double[] fxk2_coh = new double[48];
+			double[] fxk1_coh = new double[36]; // TODO: must be 24 in cohesive 8 node
 
 			for (int npoint1 = 0; npoint1 < nGaussPoints; npoint1++)
 			{
@@ -605,16 +605,16 @@ namespace MGroup.FEM.Structural.Embedding
 					T_int_integration_coeffs[l] = lastTractions[npoint1][l] * integrationCoeffs[npoint1];
 				}
 
-				double[] r_int_1 = new double[24];
-				for (int l = 0; l < 24; l++)
+				double[] r_int_1 = new double[18];
+				for (int l = 0; l < 18; l++)
 				{
 					for (int m = 0; m < 3; m++)
 					{ r_int_1[l] += RtN3[npoint1][m, l] * T_int_integration_coeffs[m]; }
 				}
-				for (int l = 0; l < 24; l++)
+				for (int l = 0; l < 18; l++)
 				{
 					fxk1_coh[l] += r_int_1[l];
-					fxk1_coh[24 + l] += (-r_int_1[l]);
+					fxk1_coh[18 + l] += (-r_int_1[l]);
 				}
 			}
 
@@ -624,8 +624,8 @@ namespace MGroup.FEM.Structural.Embedding
 
 		private double[,] UpdateKmatrices(Matrix[] RtN3, double[] integrationCoeffs)
 		{
-			double[,] k_element_coh2 = new double[64, 64];
-			double[,] k_stoixeiou_coh = new double[48, 48];
+			double[,] k_element_coh2 = new double[48, 48];
+			double[,] k_stoixeiou_coh = new double[36, 36];
 
 
 			for (int npoint1 = 0; npoint1 < nGaussPoints; npoint1++)
@@ -642,14 +642,14 @@ namespace MGroup.FEM.Structural.Embedding
 				Matrix D_RtN3_sunt_ol = D_tan_sunt_ol * RtN3[npoint1];
 				Matrix M = RtN3[npoint1].Transpose() * D_RtN3_sunt_ol;
 
-				for (int l = 0; l < 24; l++)
+				for (int l = 0; l < 18; l++)
 				{
-					for (int m = 0; m < 24; m++)
+					for (int m = 0; m < 18; m++)
 					{
 						k_stoixeiou_coh[l, m] += M[l, m];
-						k_stoixeiou_coh[l, 24 + m] += -M[l, m];
-						k_stoixeiou_coh[24 + l, m] += -M[l, m];
-						k_stoixeiou_coh[24 + l, 24 + m] += M[l, m];
+						k_stoixeiou_coh[l, 18 + m] += -M[l, m];
+						k_stoixeiou_coh[18 + l, m] += -M[l, m];
+						k_stoixeiou_coh[18 + l, 18 + m] += M[l, m];
 					}
 				}
 			}
@@ -674,7 +674,7 @@ namespace MGroup.FEM.Structural.Embedding
 
 		public double[] CalculateResponseIntegral()
 		{
-			double[] fxk2_coh = new double[64];
+			double[] fxk2_coh = new double[48];
 			Tuple<Matrix[], double[]> RtN3AndIntegrationCoeffs;
 			RtN3AndIntegrationCoeffs = CalculateNecessaryMatricesForStiffnessMatrixAndForcesVectorCalculations();
 			Matrix[] RtN3;
@@ -691,11 +691,11 @@ namespace MGroup.FEM.Structural.Embedding
 
 		public virtual IMatrix StiffnessMatrix()
 		{
-			double[,] k_stoixeiou_coh2 = new double[64, 64];
+			double[,] k_stoixeiou_coh2 = new double[48, 48];
 			if (MatrixIsNotInitialized)
 			{
 				this.GetInitialGeometricDataAndInitializeMatrices();
-				this.UpdateCoordinateDataAndCalculateDisplacementVector(new double[64]); //returns Delta that can't be used for the initial material state
+				this.UpdateCoordinateDataAndCalculateDisplacementVector(new double[48]); //returns Delta that can't be used for the initial material state
 				MatrixIsNotInitialized = false;
 			}
 			Tuple<Matrix[], double[]> RtN3AndIntegrationCoeffs;
@@ -757,17 +757,17 @@ namespace MGroup.FEM.Structural.Embedding
 
 		//public double[] CalculateAccelerationResponseIntegral(IElementType element, IList<MassAccelerationLoad> loads)
 		//{
-		//	return new double[64];
+		//	return new double[48];
 		//}
 
 		public virtual IMatrix MassMatrix()
 		{
-			return Matrix.CreateZero(64, 64);
+			return Matrix.CreateZero(48, 48);
 		}
 
 		public virtual IMatrix DampingMatrix()
 		{
-			return Matrix.CreateZero(64, 64);
+			return Matrix.CreateZero(48, 48);
 		}
 
 		#region EMBEDDED
@@ -781,12 +781,12 @@ namespace MGroup.FEM.Structural.Embedding
 					break;
 				index++;
 			}
-			if (index >= 16)
+			if (index >= 12)
 				throw new ArgumentException(String.Format("GetInternalNodalDOFs: Node {0} not found in element {1}.", node.ID, element.ID));
 
-			if (index >= 8)
+			if (index >= 6)
 			{
-				int index2 = index - 8;
+				int index2 = index - 6;
 				return new Dictionary<IDofType, int>() { { StructuralDof.TranslationX, 39 + 3 * index2 + 1 }, { StructuralDof.TranslationY, 39 + 3 * index2 + 2 }, { StructuralDof.TranslationZ, 39 + 3 * index2 + 3 } };
 			}
 			else
