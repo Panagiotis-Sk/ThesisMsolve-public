@@ -408,7 +408,7 @@ namespace MGroup.FEM.Structural.Embedding
 
 			if (ShellElementSide == 0)
 			{
-				for (int m = 0; m < ; m++)
+				for (int m = 0; m < 6; m++)
 				{
 					for (int n = 0; n < 3; n++)
 					{
