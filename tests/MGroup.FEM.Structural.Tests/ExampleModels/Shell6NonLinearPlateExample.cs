@@ -24,14 +24,15 @@ namespace MGroup.FEM.Structural.Tests.ExampleModels
 			string elementPath = @"C:\Users\User_1\Desktop\MSolve\shell6plate_files\dp0\SYS-1\MECH\E_AR_1.csv";
 			
 			nodeData = NodeDataImporter.ReadNodeDataFromCSV(nodePath);
-			(shell8Data, shell6Data) = ElementDataImporter.ReadShell8AndShell6FromCSV(elementPath);
+            (int[,] shell8Data, double[][] shell8Normals, int[,] shell6Data, double[][] shell6Normals)
+                = ElementDataImporter.ReadShell8AndShell6FromCSV(elementPath);
 
-        for (var i = 0; i < nodeData.GetLength(0); i++)
+            for (var i = 0; i < nodeData.GetLength(0); i++)
 			{
 				model.NodesDictionary.Add(i + 1, new Node(id: i + 1, x: nodeData[i, 0], y: nodeData[i, 1], z: nodeData[i, 2]));
 			}
 
-			var tk_shell_plate = 0.5;
+			var tk_shell_plate = 500;
 			for (var i = 0; i < shell6Data.GetLength(0); i++)
 			{
 				var element = new Shell6NonLinear(
@@ -44,9 +45,9 @@ namespace MGroup.FEM.Structural.Tests.ExampleModels
 						model.NodesDictionary[shell6Data[i, 4 + 1]],
 						model.NodesDictionary[shell6Data[i, 5 + 1]],
 					},
-					new ShellElasticMaterial3D(youngModulus: 135300d, poissonRation: 0.3, shearCorrectionCoefficientK: 5 / 6d),
-					GaussLegendre3D.GetQuadratureWithOrder(orderXi: 3, orderEta: 3, orderZeta: 2)
-				)
+					new ShellElasticMaterial3D(youngModulus: 135.3d, poissonRation: 0.3, shearCorrectionCoefficientK: 5 / 6d),
+                    TriangularPrism3D.GetQuadratureWithOrder(inPlaneOrder: 2, orderZeta: 2)
+                )
 				{
 					ID = i + 1,
 					oVn_i = new double[][] {
@@ -71,7 +72,7 @@ namespace MGroup.FEM.Structural.Tests.ExampleModels
 				model.SubdomainsDictionary[0].Elements.Add(element);
 			}
 
-			var cnstrnd = new int[] { 21, 22, 23, 24, 25, 26, 27, 28, 29, 1, 2, 3, 4, 5, 42, 43, 44, 45, 46, 47, 48, 49, 6, 11, 16, 10, 15, 20, 62, 63, 64, 65 };
+			var cnstrnd = new int[] { 1, 9, 3, 11, 2, 12, 5, 15, 4, 16, 7, 19, 6, 20, 8, 10};
 			var constraints = new List<INodalDisplacementBoundaryCondition>();
 			for (var i = 0; i < cnstrnd.GetLength(0); i++)
 			{
@@ -86,7 +87,7 @@ namespace MGroup.FEM.Structural.Tests.ExampleModels
 				constraints,
 				new[]
 				{
-					new NodalLoad(model.NodesDictionary[13],    StructuralDof.TranslationZ, amount: 1 * 1d)
+					new NodalLoad(model.NodesDictionary[18],    StructuralDof.TranslationZ, amount: 1000 * 1d)
 				}
 			));
 
