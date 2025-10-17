@@ -14,6 +14,7 @@ using MGroup.FEM.Structural.Helpers;
 using MGroup.MSolve.DataStructures;
 using MGroup.MSolve.Constitutive;
 using System.Linq;
+using MGroup.MSolve.Geometry.Coordinates;
 
 //TODO: move stuff to Shell8DirectionVectorUtilities
 namespace MGroup.FEM.Structural.Shells
@@ -229,41 +230,68 @@ namespace MGroup.FEM.Structural.Shells
 		{
 			double[] E;
 			double[] ni;
-
 			IReadOnlyList<double[]> shapeFunctions = Interpolation.EvaluateFunctionsAtGaussPoints(QuadratureForStiffness);
 			IReadOnlyList<Matrix> shapeFunctionsDerivatives = Interpolation.EvaluateNaturalGradientsAtGaussPoints(QuadratureForStiffness);
 			(Matrix[] ll1, Matrix[] J_0a) = JacobianShell8Calculations.Getll1AndJ_0a(
 				QuadratureForStiffness, tk, shapeFunctions, shapeFunctionsDerivatives);
 			//TODO J_0, J_0b etc. can be cached for not large scale models
+			var nodalNaturalPoints = new NaturalPoint[8]
+				{new NaturalPoint(1,1,0),
+				new NaturalPoint(-1,1,0),
+				new NaturalPoint(-1,-1,0),
+				new NaturalPoint(1,-1,0),
+				new NaturalPoint(0,1,0),
+				new NaturalPoint(-1,0,0),
+				new NaturalPoint(0,-1,0),
+				new NaturalPoint(1,0,0),
+				};
 
 			tx_i = new double[8][];
 			(tU, tUvec) = Shell8DirectionVectorUtilities.GetInitialDirectionVectorValues(oVn_i);
+			for (int j = 0; j < 8; j++)
+			{
+				tUvec[j] = new double[6];
+				var nodalNaturalDerivatives = Interpolation.EvaluateNaturalGradientsAt(nodalNaturalPoints[j]);
+				for (int i = 0; i < nodalNaturalDerivatives.NumRows; i++)
+				{
+					tUvec[j][0] += nodalNaturalDerivatives[i, 0] * Nodes[i].X;
+					tUvec[j][1] += nodalNaturalDerivatives[i, 0] * Nodes[i].Y;
+					tUvec[j][2] += nodalNaturalDerivatives[i, 0] * Nodes[i].Z;
+					tUvec[j][3] += nodalNaturalDerivatives[i, 1] * Nodes[i].X;
+					tUvec[j][4] += nodalNaturalDerivatives[i, 1] * Nodes[i].Y;
+					tUvec[j][5] += nodalNaturalDerivatives[i, 1] * Nodes[i].Z;
+				}
+				double tV1norm = Math.Sqrt(tUvec[j][0] * tUvec[j][0] + tUvec[j][1] * tUvec[j][1] + tUvec[j][2] * tUvec[j][2]);
+				tUvec[j][0] = tUvec[j][0] / tV1norm;
+				tUvec[j][1] = tUvec[j][1] / tV1norm;
+				tUvec[j][2] = tUvec[j][2] / tV1norm;
+				double tV2norm = Math.Sqrt(tUvec[j][3] * tUvec[j][3] + tUvec[j][4] * tUvec[j][4] + tUvec[j][5] * tUvec[j][5]);
+				tUvec[j][3] = tUvec[j][3] / tV2norm;
+				tUvec[j][4] = tUvec[j][4] / tV2norm;
+				tUvec[j][5] = tUvec[j][5] / tV2norm;
+			}
 			double[][] oV1_i = new double[8][]; //tangent vector ''1'' initial configuration
 			for (int j = 0; j < 8; j++)
 			{
 				tx_i[j] = new double[] { Nodes[j].X, Nodes[j].Y, Nodes[j].Z, };
 				oV1_i[j] = new double[3];
-
 				oV1_i[j][0] = tUvec[j][0];
 				oV1_i[j][1] = tUvec[j][1];
 				oV1_i[j][2] = tUvec[j][2];
-
 			}
-
 			(Matrix[] J_0inv, double[] detJ_0) =
 				JacobianShell8Calculations.GetJ_0invAndDetJ_0(J_0a, Nodes, oVn_i, nGaussPoints);
-
 			for (int j = 0; j < nGaussPoints; j++)
 			{
 				double[] V3 = new double[3];
 				double V3_norm;
 				double[] V1 = new double[3];
 				double V1_norm;
-
+				double[] V2 = new double[3];
+				double V2_norm;
 
 				for (int k = 0; k < 3; k++)
-				{ V3[k] = 0; V1[k] = 0; /* V2[k] = 0; */ }
-
+				{ V3[k] = 0; V1[k] = 0; V2[k] = 0; }
 				for (int k = 0; k < 8; k++)
 				{
 					for (int l = 0; l < 3; l++)
@@ -272,23 +300,19 @@ namespace MGroup.FEM.Structural.Shells
 						V1[l] += shapeFunctions[j][k] * oV1_i[k][l];
 					}
 				}
-				V3_norm = Math.Sqrt(V3[0] * V3[0] + V3[1] * V3[1] + V3[2] * V3[2]);
-				V1_norm = Math.Sqrt(V1[0] * V1[0] + V1[1] * V1[1] + V1[2] * V1[2]);
+				V3_norm = Math.Sqrt(V3[0] *V3[0] + V3[1] *V3[1] + V3[2] * V3[2]);
+				V1_norm = Math.Sqrt(V1[0] *V1[0] + V1[1] *V1[1] + V1[2] * V1[2]);
 				for (int l = 0; l < 3; l++)
 				{
 					V3[l] = V3[l] / V3_norm;
 					V1[l] = V1[l] / V1_norm;
 				}
-
 				materialsAtGaussPoints[j].NormalVectorV3 = V3;
 				materialsAtGaussPoints[j].TangentVectorV1 = V1;
-
 			}
-
 			integrationCoefficient = new double[nGaussPoints];
 			for (int j = 0; j < nGaussPoints; j++)
 			{ integrationCoefficient[j] += QuadratureForStiffness.IntegrationPoints[j].Weight * detJ_0[j]; }
-
 		}
 
 		private double[][,] CalculateCk(Matrix[] J_0a, double[][] tU)

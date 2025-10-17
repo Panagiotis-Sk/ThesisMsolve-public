@@ -1,4 +1,4 @@
-﻿namespace MGroup.MSolve.Discretization
+namespace MGroup.MSolve.Discretization
 {
 	/// <summary>
 	/// Defines the shape of a cell only. Since there are no dependencies, it can also be used to map corresponding cell/element 
@@ -88,7 +88,7 @@
 		Hexa8,
 
 		//  3----13----2     
-		//   |\         |\      
+		//  |\         |\      
 		//  | 15       | 14   
 		//  9  \       11 \    
 		//  |   7----19+---6   

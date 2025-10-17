@@ -118,7 +118,7 @@ namespace MGroup.Constitutive.Structural.Cohesive
 
 			if (Delta[2] < tol)
 			{
-				lamda = Delta_s;
+				lamda = Delta_s;//s: slip
 				veta = 1;
 			}
 			else
@@ -126,6 +126,7 @@ namespace MGroup.Constitutive.Structural.Cohesive
 				lamda = Math.Sqrt(Delta[0] * Delta[0] + Delta[1] * Delta[1] + Delta[2] * Delta[2]);
 				veta = Delta_s / (Delta_s + 0.5 * Delta[2] + Math.Abs(Delta[2]));
 			}
+			//check if L130-135 are for the interaction between Mode 1 and 2
 			B = Math.Pow(veta, 2) / (1 + 2 * Math.Pow(veta, 2) - 2 * veta);
 			D_o = Math.Sqrt(Math.Pow(D_o_3, 2) + Math.Pow(B, n_curve) * (Math.Pow(D_o_1, 2) - Math.Pow(D_o_3, 2)));
 			T_o = Math.Sqrt(Math.Pow(T_o_3, 2) + Math.Pow(B, n_curve) * (Math.Pow(T_o_1, 2) - Math.Pow(T_o_3, 2)));
@@ -133,9 +134,9 @@ namespace MGroup.Constitutive.Structural.Cohesive
 			D_f = (D_f_3 * D_o_3 + (D_f_1 * D_o_1 - D_f_3 * D_o_3) * Math.Pow(B, n_curve)) / D_o;
 			D_o_old = (D_o * D_f) / (D_f - d_prev_step * (D_f - D_o));
 
-			if (lamda < D_o_old)
+			if (lamda < D_o_old) 
 			{
-				d = d_prev_step;
+				d = d_prev_step; //d is not increaded bcs the displacement hasnt increased copmared to D_o_old
 				for (int k = 0; k < 3; k++)
 				{
 					for (int j = 0; j < 3; j++)
@@ -153,7 +154,7 @@ namespace MGroup.Constitutive.Structural.Cohesive
 				}
 				for (int j = 0; j < 3; j++)
 				{
-					T_int[j] = D_tan[j, j] * Delta[j];
+					T_int[j] = D_tan[j, j] * Delta[j];//D_tan is 3x3, T_int is the force in local CS
 				}
 			}
 			else
@@ -196,7 +197,7 @@ namespace MGroup.Constitutive.Structural.Cohesive
 				EH = E * H;
 				D_tan[0, 0] += - EH * Math.Pow(Delta[0], 2);
 				D_tan[1, 1] += - EH * Math.Pow(Delta[1], 2);
-				if (Delta[2]>0)
+				if (Delta[2]>0)//this is for mixed
 				{
 					D_tan[2,2]+=-EH * Math.Pow(Delta[2], 2);
 					D_tan[0, 2] += -EH * Delta[0] * Delta[2];
