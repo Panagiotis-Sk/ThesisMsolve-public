@@ -5,6 +5,7 @@ using MGroup.Constitutive.Structural.BoundaryConditions;
 using MGroup.FEM.Structural.Shells;
 using MGroup.Constitutive.Structural;
 using MGroup.Constitutive.Structural.Shells;
+using static MGroup.FEM.Structural.Shells.Shell8NonLinear;
 
 namespace MGroup.FEM.Structural.Tests.ExampleModels
 {
@@ -148,8 +149,31 @@ namespace MGroup.FEM.Structural.Tests.ExampleModels
 						tk_shell_plate,
 						tk_shell_plate,
 						tk_shell_plate
-					}
-				};
+					},
+
+					RotationOverrides = /*(i+1)==8?  new ShellRotationOverride[]
+					{
+						ShellRotationOverride.BreakRotationX,
+						ShellRotationOverride.BreakRotationX,
+						ShellRotationOverride.BreakRotationX,
+						ShellRotationOverride.BreakRotationX,
+						ShellRotationOverride.BreakRotationX,
+						ShellRotationOverride.BreakRotationX,
+						ShellRotationOverride.BreakRotationX,
+						ShellRotationOverride.BreakRotationX
+                    } : */
+                     new ShellRotationOverride[]
+                    {
+                        ShellRotationOverride.None,
+                        ShellRotationOverride.None,
+                        ShellRotationOverride.None,
+                        ShellRotationOverride.None,
+                        ShellRotationOverride.None,
+                        ShellRotationOverride.None,
+                        ShellRotationOverride.None,
+                        ShellRotationOverride.None
+                    }
+                };
 
 				model.ElementsDictionary.Add(element.ID, element);
 				model.SubdomainsDictionary[0].Elements.Add(element);

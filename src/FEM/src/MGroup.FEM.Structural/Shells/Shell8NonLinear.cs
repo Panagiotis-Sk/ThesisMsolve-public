@@ -25,6 +25,14 @@ namespace MGroup.FEM.Structural.Shells
 	/// </summary>//
 	public class Shell8NonLinear : IStructuralElementType
 	{
+		protected static readonly IDofType[] defaultNodalDofTypes =
+		{
+			StructuralDof.TranslationX,
+			StructuralDof.TranslationY,
+			StructuralDof.TranslationZ,
+			StructuralDof.RotationX,
+			StructuralDof.RotationY
+		};
 		protected readonly static IDofType[] nodalDOFTypes = new IDofType[] { StructuralDof.TranslationX, StructuralDof.TranslationY, StructuralDof.TranslationZ, StructuralDof.RotationX, StructuralDof.RotationY };
 		protected readonly static IDofType[][] dofTypes = new IDofType[][] { nodalDOFTypes, nodalDOFTypes, nodalDOFTypes,
 			nodalDOFTypes, nodalDOFTypes, nodalDOFTypes, nodalDOFTypes, nodalDOFTypes };
@@ -76,6 +84,68 @@ namespace MGroup.FEM.Structural.Shells
 		{
 			get { return dofEnumerator; }
 			set { dofEnumerator = value; }
+		}
+
+		public enum ShellRotationOverride
+		{
+			None,           // default node DOFs
+			BreakRotationX, // RX -> RZ
+			BreakRotationY  // RY -> RZ
+		}
+
+		private ShellRotationOverride[] rotationOverrides = null;
+
+		public ShellRotationOverride[] RotationOverrides
+		{
+			get => rotationOverrides;
+			set
+			{
+				if (value != null && value.Length != 8)
+					throw new ArgumentException("Shell8Disp requires 8 override entries.");
+
+				rotationOverrides = value;
+			}
+		}
+
+		public virtual IReadOnlyList<IReadOnlyList<IDofType>> GetElementDofTypes()
+		{
+			var elementDofs = new IDofType[8][];
+
+			for (int node = 0; node < 8; ++node)
+			{
+				var ov = rotationOverrides == null
+					? ShellRotationOverride.None
+					: rotationOverrides[node];
+
+				elementDofs[node] = BuildNodeDofs(ov);
+			}
+
+			return elementDofs;
+		}
+
+		private static IDofType[] BuildNodeDofs(ShellRotationOverride ov)
+		{
+			var dofs = new IDofType[]
+			{
+				StructuralDof.TranslationX,
+				StructuralDof.TranslationY,
+				StructuralDof.TranslationZ,
+				StructuralDof.RotationX,
+				StructuralDof.RotationY
+			};
+
+			switch (ov)
+			{
+				case ShellRotationOverride.BreakRotationX:
+					dofs[3] = StructuralDof.RotationZ;
+					break;
+
+				case ShellRotationOverride.BreakRotationY:
+					dofs[4] = StructuralDof.RotationZ;
+					break;
+			}
+
+			return dofs;
 		}
 
 		//public bool ConstitutiveLawModified
@@ -723,7 +793,7 @@ namespace MGroup.FEM.Structural.Shells
 
 		// region IstructuralFiniteElement
 
-		public virtual IReadOnlyList<IReadOnlyList<IDofType>> GetElementDofTypes() => dofTypes;
+		//public virtual IReadOnlyList<IReadOnlyList<IDofType>> GetElementDofTypes() => dofTypes;
 
 		//IstructuralElement concerning material
 		//public void ClearMaterialState()
