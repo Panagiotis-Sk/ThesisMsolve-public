@@ -41,6 +41,21 @@ namespace MGroup.FEM.Structural.Shells
 
 		public double[][] oVn_i { get; set; }
 		public double[] tk { get; set; }
+
+		/// <summary>
+		/// Optional element-level first tangent/direction vector.
+		/// If both ElementDirectionVectorV1 and ElementDirectionVectorV2 are defined,
+		/// they override the nodal direction vectors calculated from natural derivatives.
+		/// </summary>
+		public double[] ElementDirectionVectorV1 { get; set; } = null;
+
+		/// <summary>
+		/// Optional element-level second tangent/direction vector.
+		/// If both ElementDirectionVectorV1 and ElementDirectionVectorV2 are defined,
+		/// they override the nodal direction vectors calculated from natural derivatives.
+		/// </summary>
+		public double[] ElementDirectionVectorV2 { get; set; } = null;
+
 		private int nGaussPoints;
 
 		private double[] integrationCoefficient;
@@ -55,6 +70,8 @@ namespace MGroup.FEM.Structural.Shells
 		private double[][] GLvec; // TODO possibly gl_vec_last_converged can be saved too if strains aren't handled in tthe current way by shell material classes
 		private double[][] lastStresses;
 		private int stiffnessCase = 1;
+
+
 
 		public Shell8NonLinear(IReadOnlyList<INode> nodes, IShellMaterial material, IQuadrature3D quadratureForStiffness)
 		{
@@ -314,13 +331,46 @@ namespace MGroup.FEM.Structural.Shells
 				new NaturalPoint(-1,0,0),
 				new NaturalPoint(0,-1,0),
 				new NaturalPoint(1,0,0),
-				};
+			};
 
 			tx_i = new double[8][];
 			(tU, tUvec) = Shell8DirectionVectorUtilities.GetInitialDirectionVectorValues(oVn_i);
+
+			bool useElementDirectionVectorOverride =
+				ElementDirectionVectorV1 != null || ElementDirectionVectorV2 != null;
+
+			double[] elementV1 = null;
+			double[] elementV2 = null;
+
+			if (useElementDirectionVectorOverride)
+			{
+				if (ElementDirectionVectorV1 == null || ElementDirectionVectorV2 == null)
+				{
+					throw new InvalidOperationException(
+						"Both ElementDirectionVectorV1 and ElementDirectionVectorV2 must be defined in order to override the natural-derivative direction calculation.");
+				}
+
+				elementV1 = Normalize3DVector(ElementDirectionVectorV1, nameof(ElementDirectionVectorV1));
+				elementV2 = Normalize3DVector(ElementDirectionVectorV2, nameof(ElementDirectionVectorV2));
+			}
+
 			for (int j = 0; j < 8; j++)
 			{
 				tUvec[j] = new double[6];
+
+				if (useElementDirectionVectorOverride)
+				{
+					tUvec[j][0] = elementV1[0];
+					tUvec[j][1] = elementV1[1];
+					tUvec[j][2] = elementV1[2];
+
+					tUvec[j][3] = elementV2[0];
+					tUvec[j][4] = elementV2[1];
+					tUvec[j][5] = elementV2[2];
+
+					continue;
+				}
+
 				var nodalNaturalDerivatives = Interpolation.EvaluateNaturalGradientsAt(nodalNaturalPoints[j]);
 				for (int i = 0; i < nodalNaturalDerivatives.NumRows; i++)
 				{
@@ -331,11 +381,21 @@ namespace MGroup.FEM.Structural.Shells
 					tUvec[j][4] += nodalNaturalDerivatives[i, 1] * Nodes[i].Y;
 					tUvec[j][5] += nodalNaturalDerivatives[i, 1] * Nodes[i].Z;
 				}
-				double tV1norm = Math.Sqrt(tUvec[j][0] * tUvec[j][0] + tUvec[j][1] * tUvec[j][1] + tUvec[j][2] * tUvec[j][2]);
+
+				double tV1norm = Math.Sqrt(
+					tUvec[j][0] * tUvec[j][0] +
+					tUvec[j][1] * tUvec[j][1] +
+					tUvec[j][2] * tUvec[j][2]);
+
 				tUvec[j][0] = tUvec[j][0] / tV1norm;
 				tUvec[j][1] = tUvec[j][1] / tV1norm;
 				tUvec[j][2] = tUvec[j][2] / tV1norm;
-				double tV2norm = Math.Sqrt(tUvec[j][3] * tUvec[j][3] + tUvec[j][4] * tUvec[j][4] + tUvec[j][5] * tUvec[j][5]);
+
+				double tV2norm = Math.Sqrt(
+					tUvec[j][3] * tUvec[j][3] +
+					tUvec[j][4] * tUvec[j][4] +
+					tUvec[j][5] * tUvec[j][5]);
+
 				tUvec[j][3] = tUvec[j][3] / tV2norm;
 				tUvec[j][4] = tUvec[j][4] / tV2norm;
 				tUvec[j][5] = tUvec[j][5] / tV2norm;
@@ -361,7 +421,12 @@ namespace MGroup.FEM.Structural.Shells
 				double V2_norm;
 
 				for (int k = 0; k < 3; k++)
-				{ V3[k] = 0; V1[k] = 0; V2[k] = 0; }
+				{
+					V3[k] = 0;
+					V1[k] = 0;
+					V2[k] = 0;
+				}
+
 				for (int k = 0; k < 8; k++)
 				{
 					for (int l = 0; l < 3; l++)
@@ -370,19 +435,57 @@ namespace MGroup.FEM.Structural.Shells
 						V1[l] += shapeFunctions[j][k] * oV1_i[k][l];
 					}
 				}
-				V3_norm = Math.Sqrt(V3[0] *V3[0] + V3[1] *V3[1] + V3[2] * V3[2]);
-				V1_norm = Math.Sqrt(V1[0] *V1[0] + V1[1] *V1[1] + V1[2] * V1[2]);
+
+				V3_norm = Math.Sqrt(
+					V3[0] * V3[0] +
+					V3[1] * V3[1] +
+					V3[2] * V3[2]);
+
+				V1_norm = Math.Sqrt(
+					V1[0] * V1[0] +
+					V1[1] * V1[1] +
+					V1[2] * V1[2]);
+
 				for (int l = 0; l < 3; l++)
 				{
 					V3[l] = V3[l] / V3_norm;
 					V1[l] = V1[l] / V1_norm;
 				}
+
 				materialsAtGaussPoints[j].NormalVectorV3 = V3;
 				materialsAtGaussPoints[j].TangentVectorV1 = V1;
 			}
+
 			integrationCoefficient = new double[nGaussPoints];
 			for (int j = 0; j < nGaussPoints; j++)
-			{ integrationCoefficient[j] += QuadratureForStiffness.IntegrationPoints[j].Weight * detJ_0[j]; }
+			{
+				integrationCoefficient[j] += QuadratureForStiffness.IntegrationPoints[j].Weight * detJ_0[j];
+			}
+		}
+
+		private static double[] Normalize3DVector(double[] vector, string vectorName)
+		{
+			if (vector == null || vector.Length != 3)
+			{
+				throw new ArgumentException($"{vectorName} must be a non-null array with exactly 3 components.");
+			}
+
+			double norm = Math.Sqrt(
+				vector[0] * vector[0] +
+				vector[1] * vector[1] +
+				vector[2] * vector[2]);
+
+			if (norm == 0.0)
+			{
+				throw new ArgumentException($"{vectorName} cannot be the zero vector.");
+			}
+
+			return new double[]
+			{
+		vector[0] / norm,
+		vector[1] / norm,
+		vector[2] / norm
+			};
 		}
 
 		private double[][,] CalculateCk(Matrix[] J_0a, double[][] tU)
