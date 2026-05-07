@@ -16,8 +16,15 @@ namespace MGroup.FEM.Structural.Tests.ExampleModels
 {
     public class TutorialShell8CChannelBeamExample
     {
-        private static readonly int length = 1258;
-        private static readonly int beam = 500;
+        private const double length = 1258d;
+        private const double beam = 35.8;
+
+        private enum BeamSide
+        {
+            Flange,
+            WebRight,
+            WebLeft
+        }
 
         public static Model CreateModel()
         {
@@ -38,9 +45,14 @@ namespace MGroup.FEM.Structural.Tests.ExampleModels
             }
 
             var tk_shell_plate = 0d;
-            var web1 = new List<double[]>();
-            var web2 = new List<double[]>();
-            var flange  = new List<double[]>();
+            var web1V1 = new List<double[]>();
+            var web2V1 = new List<double[]>();
+            var flangeV1  = new List<double[]>();
+            var web1V2 = new List<double[]>();
+            var web2V2 = new List<double[]>();
+            var flangeV2 = new List<double[]>();
+            double magnitudeV1, magnitudeV2;
+
 
             for (var i = 0; i < elementData.shell8Data.GetLength(0); i++)
             {
@@ -56,12 +68,12 @@ namespace MGroup.FEM.Structural.Tests.ExampleModels
                     ShellRotationOverride.None
                 };
                 tk_shell_plate = 5.0;
-                var side = 1;
+                var side = BeamSide.Flange;
                 //na allaksw ta conditionals
                 //ena if an eimai se enan apo tous 2 kormous (anagnwrize se poion apo tin y syntetagmeni) kai allo ena else an eimai stin flantza opou tha dinw to paxos.
                 if (elementData.shell8Normals[i][1] == 1)
                 {
-                    side = 2;
+                    side = BeamSide.WebLeft;
                     tk_shell_plate = 4.2;
                     for (int j = 0; j < 8; j++)
                     {
@@ -76,7 +88,7 @@ namespace MGroup.FEM.Structural.Tests.ExampleModels
                 }
                 else if (elementData.shell8Normals[i][1] == -1)
                 {
-                    side = 3;
+                    side = BeamSide.WebRight;
                     tk_shell_plate = 4.2;
                     for (int j = 0; j < 8; j++)
                     {
@@ -129,20 +141,34 @@ namespace MGroup.FEM.Structural.Tests.ExampleModels
 
                     RotationOverrides = rotationOverrides
                 };
+                var v1 = new double[3] {element.Nodes[0].X - element.Nodes[1].X,element.Nodes[0].Y - element.Nodes[1].Y, element.Nodes[0].Z - element.Nodes[1].Z};
+                magnitudeV1 = Math.Sqrt(Math.Pow(v1[0],2) + Math.Pow(v1[1],2) + Math.Pow(v1[2],2));
+                v1[0] = v1[0] / magnitudeV1;
+                v1[1] = v1[1] / magnitudeV1;
+                v1[2] = v1[2] / magnitudeV1;
 
-                if (side == 1)
-                {
-                    flange.Add(new double[3] { (element.Nodes[0].X - element.Nodes[1].X), element.Nodes[0].Y- element.Nodes[1].Y, element.Nodes[0].Z - element.Nodes[1].Z });
-                }
-                else if (side == 2)
-                {
-                    web2.Add(new double[3] { element.Nodes[0].X - element.Nodes[1].X, element.Nodes[0].Y - element.Nodes[1].Y, element.Nodes[0].Z - element.Nodes[1].Z });
-                }
-                else if (side == 3)
-                {
-                    web1.Add(new double[3] { element.Nodes[0].X - element.Nodes[1].X, element.Nodes[0].Y - element.Nodes[1].Y, element.Nodes[0].Z - element.Nodes[1].Z });
-                }
+                var v2 = new double[3] { element.Nodes[4].X - element.Nodes[6].X, element.Nodes[4].Y - element.Nodes[6].Y, element.Nodes[4].Z - element.Nodes[6].Z };
+                magnitudeV2 = Math.Sqrt(Math.Pow(v2[0], 2) + Math.Pow(v2[1], 2) + Math.Pow(v2[2], 2));
+                v2[0] = v2[0] / magnitudeV2;
+                v2[1] = v2[1] / magnitudeV2;
+                v2[2] = v2[2] / magnitudeV2;
 
+                switch(side)
+                {
+                    case BeamSide.Flange:
+                        flangeV1.Add(v1);
+                        flangeV2.Add(v2);
+                        break;
+                    case BeamSide.WebRight:
+                        web1V1.Add(v1);
+                        web1V2.Add(v2);
+                        break;
+                    case BeamSide.WebLeft:
+                        //V1,V2
+                        web2V1.Add(v1);
+                        web2V2.Add(v2);
+                        break;
+                }
 
                 model.ElementsDictionary.Add(element.ID, element);
                 model.SubdomainsDictionary[0].Elements.Add(element);
@@ -167,7 +193,7 @@ namespace MGroup.FEM.Structural.Tests.ExampleModels
                     constraints.Add(new NodalDisplacement(node, StructuralDof.TranslationZ, amount: 0d));
                 }
 
-                if (Math.Abs(node.X - length/2) < tolerance)
+                if (Math.Abs(node.X - length / 2) < tolerance)
                 {
                     loadedSectionNodeIds.Add(id);
                     if (Math.Abs(node.Y - 17.9) < tolerance)
