@@ -18,7 +18,7 @@ namespace MGroup.FEM.Structural.Tests.ExampleModels
     {
         private const double length = 1258d;
         private const double beam = 35.8;
-
+        // Needed only for checking the configuration of ξ-η system
         private enum BeamSide
         {
             Flange,
@@ -45,9 +45,10 @@ namespace MGroup.FEM.Structural.Tests.ExampleModels
             }
 
             var tk_shell_plate = 0d;
+            // Needed only for checking the configuration of ξ-η system
             var web1V1 = new List<double[]>();
             var web2V1 = new List<double[]>();
-            var flangeV1  = new List<double[]>();
+            var flangeV1 = new List<double[]>();
             var web1V2 = new List<double[]>();
             var web2V2 = new List<double[]>();
             var flangeV2 = new List<double[]>();
@@ -68,12 +69,12 @@ namespace MGroup.FEM.Structural.Tests.ExampleModels
                     ShellRotationOverride.None
                 };
                 tk_shell_plate = 5.0;
-                var side = BeamSide.Flange;
+                var side = BeamSide.Flange; // Needed only for checking the configuration of ξ-η system
                 //na allaksw ta conditionals
                 //ena if an eimai se enan apo tous 2 kormous (anagnwrize se poion apo tin y syntetagmeni) kai allo ena else an eimai stin flantza opou tha dinw to paxos.
                 if (elementData.shell8Normals[i][1] == 1)
                 {
-                    side = BeamSide.WebLeft;
+                    side = BeamSide.WebLeft; // Needed only for checking the configuration of ξ-η system
                     tk_shell_plate = 4.2;
                     for (int j = 0; j < 8; j++)
                     {
@@ -88,7 +89,7 @@ namespace MGroup.FEM.Structural.Tests.ExampleModels
                 }
                 else if (elementData.shell8Normals[i][1] == -1)
                 {
-                    side = BeamSide.WebRight;
+                    side = BeamSide.WebRight; // Needed only for checking the configuration of ξ-η system
                     tk_shell_plate = 4.2;
                     for (int j = 0; j < 8; j++)
                     {
@@ -141,8 +142,9 @@ namespace MGroup.FEM.Structural.Tests.ExampleModels
 
                     RotationOverrides = rotationOverrides
                 };
-                var v1 = new double[3] {element.Nodes[0].X - element.Nodes[1].X,element.Nodes[0].Y - element.Nodes[1].Y, element.Nodes[0].Z - element.Nodes[1].Z};
-                magnitudeV1 = Math.Sqrt(Math.Pow(v1[0],2) + Math.Pow(v1[1],2) + Math.Pow(v1[2],2));
+                // Needed only for checking the configuration of ξ-η system
+                var v1 = new double[3] { element.Nodes[0].X - element.Nodes[1].X, element.Nodes[0].Y - element.Nodes[1].Y, element.Nodes[0].Z - element.Nodes[1].Z };
+                magnitudeV1 = Math.Sqrt(Math.Pow(v1[0], 2) + Math.Pow(v1[1], 2) + Math.Pow(v1[2], 2));
                 v1[0] = v1[0] / magnitudeV1;
                 v1[1] = v1[1] / magnitudeV1;
                 v1[2] = v1[2] / magnitudeV1;
@@ -153,7 +155,7 @@ namespace MGroup.FEM.Structural.Tests.ExampleModels
                 v2[1] = v2[1] / magnitudeV2;
                 v2[2] = v2[2] / magnitudeV2;
 
-                switch(side)
+                switch (side)
                 {
                     case BeamSide.Flange:
                         flangeV1.Add(v1);
@@ -193,7 +195,7 @@ namespace MGroup.FEM.Structural.Tests.ExampleModels
                     constraints.Add(new NodalDisplacement(node, StructuralDof.TranslationZ, amount: 0d));
                 }
 
-                if (Math.Abs(node.X - length / 2) < tolerance)
+                if (Math.Abs(node.X - 630d) < tolerance)
                 {
                     loadedSectionNodeIds.Add(id);
                     if (Math.Abs(node.Y - 17.9) < tolerance)
