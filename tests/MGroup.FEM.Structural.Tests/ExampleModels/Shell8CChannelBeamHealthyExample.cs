@@ -168,20 +168,20 @@ namespace MGroup.FEM.Structural.Tests.ExampleModels
             }
 
             // 2. Application of MPCs
-            int ConstNode = loadedSectionNodeIds[0];
+            //int ConstNode = loadedSectionNodeIds[0];
 
-            foreach (int slaveNodeId in loadedSectionNodeIds)
-            {
-                // Avoiding to apply constraint of const node with itself
-                if (slaveNodeId == ConstNode) continue;
+            //foreach (int slaveNodeId in loadedSectionNodeIds)
+            //{
+            //    // Avoiding to apply constraint of const node with itself
+            //    if (slaveNodeId == ConstNode) continue;
 
-                constraintsBuilder.ApplyConstraintsAtNodes(ConstNode, slaveNodeId, new List<(StructuralDof dof1, StructuralDof dof2, double penalty1, double penalty2)>()
-                {
-                    (StructuralDof.TranslationX, StructuralDof.TranslationX, 1, -1),
-                    (StructuralDof.TranslationY, StructuralDof.TranslationY, 1, -1),
-                    (StructuralDof.TranslationZ, StructuralDof.TranslationZ, 1, -1),
-                });
-            }
+            //    constraintsBuilder.ApplyConstraintsAtNodes(ConstNode, slaveNodeId, new List<(StructuralDof dof1, StructuralDof dof2, double penalty1, double penalty2)>()
+            //    {
+            //        (StructuralDof.TranslationX, StructuralDof.TranslationX, 1, -1),
+            //        (StructuralDof.TranslationY, StructuralDof.TranslationY, 1, -1),
+            //        (StructuralDof.TranslationZ, StructuralDof.TranslationZ, 1, -1),
+            //    });
+            //}
 
             model.BoundaryConditions.Add(new StructuralBoundaryConditionSet(
                 constraints,

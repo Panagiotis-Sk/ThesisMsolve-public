@@ -1,4 +1,7 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 using MGroup.MSolve.Discretization.Entities;
 using MGroup.MSolve.DataStructures;
 using MGroup.MSolve.Numerics.Integration.Quadratures;
@@ -13,6 +16,11 @@ using MGroup.NumericalAnalyzers.Logging;
 using MGroup.Solvers.Direct;
 using MGroup.NumericalAnalyzers.Discretization.NonLinear;
 using MGroup.FEM.Structural.Tests.ExampleModels;
+using MGroup.FEM.Structural.Tests.Output; // Needed for VtkFileWriter2
+using MGroup.Solvers.AlgebraicModel;      // Needed for GlobalAlgebraicModel
+using MGroup.LinearAlgebra.Matrices;
+using MGroup.LinearAlgebra.Vectors;
+using MGroup.MSolve.Solution.LinearSystem;
 using Xunit;
 using MGroup.FEM.Structural.Tests.Commons;
 
@@ -51,9 +59,56 @@ namespace MGroup.FEM.Structural.Tests.Integration
 			staticAnalyzer.Solve();
 
 			var log = (DOFSLog)linearnalyzer.Logs[0];
-			var vector = solver.LinearSystem.Solution.SingleVector;
+			var vector = solver.LinearSystem.Solution;
+
+            // --- ΕΞΑΓΩΓΗ ΣΕ PARAVIEW (VTK) ---
+            string outDir = @"D:\ANSYS_WORKING_DIRECTORY";
+            Directory.CreateDirectory(outDir);
+            string vtkPath = Path.Combine(outDir, "CChannelBeam_LinearResults.vtk");
+
+            ExportLinearResultsToVtk(vtkPath, model, algebraicModel, vector);
 
 
         }
-	}
+        private static void ExportLinearResultsToVtk(
+            string path,
+            Model model,
+            GlobalAlgebraicModel<SkylineMatrix> algebraicModel,
+            IGlobalVector solutionVector)
+        {
+            // Keeping only the elements that have 8 nodes (i.e., the Shell8 elements of your model)
+            var filteredElements = model.ElementsDictionary
+                .Where(kvp => kvp.Value.Nodes.Count == 8)
+                .ToDictionary(kvp => kvp.Key, kvp => kvp.Value);
+
+            using (var writer = new VtkFileWriter2(path, 3, CellType.Shell8))
+            {
+                // 1. Writing the Mesh
+                writer.WriteMesh(model.NodesDictionary, filteredElements);
+
+                // Must follow the same node order as the writer
+                var nodeList = model.NodesDictionary.Values.OrderBy(n => n.ID).ToList();
+
+                // Extracting the results from the linear system vector
+                var currentSolution = algebraicModel.ExtractAllResults(solutionVector);
+
+                var displacements = new List<double[]>(nodeList.Count);
+                foreach (var node in nodeList)
+                {
+                    // Using TryGetValue for safety.
+                    // If a node does not have, for example, TranslationZ (due to boundary condition), it will simply get 0.0
+                    currentSolution.Data.TryGetValue(node.ID, 0, out double ux);
+                    currentSolution.Data.TryGetValue(node.ID, 1, out double uy);
+                    currentSolution.Data.TryGetValue(node.ID, 2, out double uz);
+
+                    displacements.Add(new double[] { ux, uy, uz });
+                }
+
+                // 3. Writing the displacements field to the VTK file
+                writer.WriteVectorField("Displacements", displacements);
+            }
+
+            Console.WriteLine($"Vtk Results successfully writen at {path}");
+        }
+    }
 }

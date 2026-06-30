@@ -29,6 +29,7 @@
   </ItemGroup>
   <ItemGroup>
     <Folder Include="Commons\" />
+    <Folder Include="Output\" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\FEM\src\MGroup.FEM.Structural\MGroup.FEM.Structural.csproj" />
