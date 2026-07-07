@@ -53,6 +53,8 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "MGroup.Solvers.DDM", "src\S
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "MGroup.Solvers.MachineLearning", "src\Solvers\src\MGroup.Solvers.MachineLearning\MGroup.Solvers.MachineLearning.csproj", "{28659C35-94B5-487D-8CE0-1F14A36BC155}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MGroup.Stochastic", "src\MGroup.Stochastic\MGroup.Stochastic.csproj", "{3A8BCFC1-32C3-2ECC-7372-6B18FDEFEDAA}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -155,6 +157,10 @@ Global
 		{28659C35-94B5-487D-8CE0-1F14A36BC155}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{28659C35-94B5-487D-8CE0-1F14A36BC155}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{28659C35-94B5-487D-8CE0-1F14A36BC155}.Release|Any CPU.Build.0 = Release|Any CPU
+		{3A8BCFC1-32C3-2ECC-7372-6B18FDEFEDAA}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3A8BCFC1-32C3-2ECC-7372-6B18FDEFEDAA}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3A8BCFC1-32C3-2ECC-7372-6B18FDEFEDAA}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3A8BCFC1-32C3-2ECC-7372-6B18FDEFEDAA}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
