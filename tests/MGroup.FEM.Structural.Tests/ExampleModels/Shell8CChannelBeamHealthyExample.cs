@@ -19,7 +19,7 @@ namespace MGroup.FEM.Structural.Tests.ExampleModels
         private const double length = 1258d;
         private const double beam = 35.8;
 
-        public static Model CreateModel()
+        public static (Model model, List<int> validNodes) CreateModel()
         {
             var model = new Model();
             model.SubdomainsDictionary.Add(key: 0, new Subdomain(id: 0));
@@ -167,21 +167,23 @@ namespace MGroup.FEM.Structural.Tests.ExampleModels
 
             }
 
-            // 2. Application of MPCs
-            //int ConstNode = loadedSectionNodeIds[0];
+            var validNodes = model.NodesDictionary.Keys.ToList();
 
-            //foreach (int slaveNodeId in loadedSectionNodeIds)
-            //{
-            //    // Avoiding to apply constraint of const node with itself
-            //    if (slaveNodeId == ConstNode) continue;
+            // Application of MPCs
+            int ConstNode = loadedSectionNodeIds[0];
 
-            //    constraintsBuilder.ApplyConstraintsAtNodes(ConstNode, slaveNodeId, new List<(StructuralDof dof1, StructuralDof dof2, double penalty1, double penalty2)>()
-            //    {
-            //        (StructuralDof.TranslationX, StructuralDof.TranslationX, 1, -1),
-            //        (StructuralDof.TranslationY, StructuralDof.TranslationY, 1, -1),
-            //        (StructuralDof.TranslationZ, StructuralDof.TranslationZ, 1, -1),
-            //    });
-            //}
+            foreach (int slaveNodeId in loadedSectionNodeIds)
+            {
+                // Avoiding to apply constraint of const node with itself
+                if (slaveNodeId == ConstNode) continue;
+
+                constraintsBuilder.ApplyConstraintsAtNodes(ConstNode, slaveNodeId, new List<(StructuralDof dof1, StructuralDof dof2, double penalty1, double penalty2)>()
+                {
+                    (StructuralDof.TranslationX, StructuralDof.TranslationX, 1, -1),
+                    (StructuralDof.TranslationY, StructuralDof.TranslationY, 1, -1),
+                    (StructuralDof.TranslationZ, StructuralDof.TranslationZ, 1, -1),
+                });
+            }
 
             model.BoundaryConditions.Add(new StructuralBoundaryConditionSet(
                 constraints,
@@ -191,7 +193,7 @@ namespace MGroup.FEM.Structural.Tests.ExampleModels
                 }
             ));
 
-            return model;
+            return (model, validNodes);
         }
 
         public static IReadOnlyList<double[]> GetExpectedDisplacements()

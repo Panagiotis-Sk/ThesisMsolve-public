@@ -19,7 +19,7 @@ namespace MGroup.FEM.Structural.Tests.ExampleModels
         private const double length = 1258d;
         private const double beam = 35.8;
 
-        public static Model CreateModel()
+        public static (Model model, List<int> validNodes) CreateModel()
         {
             var model = new Model();
             model.SubdomainsDictionary.Add(key: 0, new Subdomain(id: 0));
@@ -171,7 +171,9 @@ namespace MGroup.FEM.Structural.Tests.ExampleModels
 
             }
 
-            // 2. Application of MPCs
+            var validNodes = model.NodesDictionary.Keys.ToList();
+
+            // Application of MPCs
             int ConstNode = loadedSectionNodeIds[0];
 
             foreach (int slaveNodeId in loadedSectionNodeIds)
@@ -195,7 +197,7 @@ namespace MGroup.FEM.Structural.Tests.ExampleModels
                 }
             ));
 
-            return model;
+            return (model, validNodes);
         }
 
         public static IReadOnlyList<double[]> GetExpectedDisplacements()
