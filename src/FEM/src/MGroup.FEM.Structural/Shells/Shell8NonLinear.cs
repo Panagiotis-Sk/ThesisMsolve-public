@@ -69,6 +69,8 @@ namespace MGroup.FEM.Structural.Shells
 
 		private double[][] GLvec; // TODO possibly gl_vec_last_converged can be saved too if strains aren't handled in tthe current way by shell material classes
 		private double[][] lastStresses;
+		public bool logStrains { get; set; } = false;
+		public double[][] lastConvergedStrains { get; private set; }
 		private int stiffnessCase = 1;
 
 
@@ -907,6 +909,15 @@ namespace MGroup.FEM.Structural.Shells
 		public void SaveConstitutiveLawState(IHaveState externalState)
 		{
 			foreach (IShellMaterial m in materialsAtGaussPoints) m.CreateState();
+
+			if (logStrains && GLvec != null)
+			{
+				lastConvergedStrains = new double[nGaussPoints][];
+				for (int i = 0; i < nGaussPoints; i++)
+				{
+					lastConvergedStrains[i] = (double[])GLvec[i].Clone();
+				}
+			}
 			
 			if (externalState != null && (externalState is IHaveStateWithValues))
 			{

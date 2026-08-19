@@ -30,6 +30,9 @@ namespace MGroup.FEM.Structural.Tests.Integration
 
 		private static IncrementalDisplacementsLog SolveModel(Model model)
 		{
+			var elementForStrainLogging = (Shell8NonLinear)model.ElementsDictionary[1];
+			elementForStrainLogging.logStrains = true;
+
 			var solverFactory = new SkylineSolver.Factory();
 			var algebraicModel = solverFactory.BuildAlgebraicModel(model);
 			var solver = solverFactory.BuildSolver(algebraicModel);
@@ -55,6 +58,9 @@ namespace MGroup.FEM.Structural.Tests.Integration
 
 			staticAnalyzer.Initialize();
 			staticAnalyzer.Solve();
+
+			var strains = elementForStrainLogging.lastConvergedStrains;
+			Assert.NotNull(strains);
 
 			return log1;
 		}
