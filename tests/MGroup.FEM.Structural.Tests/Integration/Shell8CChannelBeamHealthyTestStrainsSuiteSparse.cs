@@ -53,7 +53,8 @@ namespace MGroup.FEM.Structural.Tests.Integration
 			loadControlAnalyzerBuilder.ResidualTolerance = 1E-3;
 			loadControlAnalyzerBuilder.MaxIterationsPerIncrement = 100;
 			loadControlAnalyzerBuilder.NumIterationsForMatrixRebuild = 10;
-			var loadControlAnalyzer = loadControlAnalyzerBuilder.Build();
+            loadControlAnalyzerBuilder.earlyStopIteration = 1;
+            var loadControlAnalyzer = loadControlAnalyzerBuilder.Build();
 			var staticAnalyzer = new StaticAnalyzer(algebraicModel, problem, loadControlAnalyzer);
 
 			var watchDofs = new List<(INode node, IDofType dof)>

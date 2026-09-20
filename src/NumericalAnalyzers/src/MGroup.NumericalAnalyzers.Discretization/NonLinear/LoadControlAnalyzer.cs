@@ -14,6 +14,28 @@ namespace MGroup.NumericalAnalyzers.Discretization.NonLinear
 	public class LoadControlAnalyzer : NonLinearAnalyzerBase
 	{
 		private bool stopIfNotConverged = false;
+		private int earlyStopIterationValue;
+
+		/// <summary>
+		/// Gets or sets the exact number of Newton-Raphson iterations per load increment.
+		/// Zero uses the normal convergence criteria and iteration limit. A positive value
+		/// overrides both, accepting the last iteration through the normal convergence path.
+		/// NaN failure handling remains active.
+		/// </summary>
+		public int earlyStopIteration
+		{
+			get => earlyStopIterationValue;
+			set
+			{
+				if (value < 0)
+				{
+					throw new ArgumentOutOfRangeException(nameof(earlyStopIteration),
+						"Early stop iteration must be >= 0.");
+				}
+
+				earlyStopIterationValue = value;
+			}
+		}
 
 		/// <summary>
 		/// This class solves the linearized geoemtrically nonlinear system of equations according to Newton-Raphson's load control incremental-iterative method.
@@ -42,6 +64,8 @@ namespace MGroup.NumericalAnalyzers.Discretization.NonLinear
 		public override void Solve()
 		{
 			bool notConverged = false;
+			int forcedIterationCount = earlyStopIteration;
+			int iterationLimit = forcedIterationCount > 0 ? forcedIterationCount : maxIterationsPerIncrement;
 
 			analysisStatistics.NumIterationsRequired = 0;
 			InitializeLogs();
@@ -56,11 +80,11 @@ namespace MGroup.NumericalAnalyzers.Discretization.NonLinear
 
 				double firstError = 0;
 				int iteration = 0;
-				for (iteration = 0; iteration < maxIterationsPerIncrement; iteration++)
+				for (iteration = 0; iteration < iterationLimit; iteration++)
 				{
 					analysisStatistics.NumIterationsRequired++;
 
-					if (iteration == maxIterationsPerIncrement - 1)
+					if (forcedIterationCount == 0 && iteration == maxIterationsPerIncrement - 1)
 					{
 						notConverged = true;
 						analysisStatistics.ResidualNormRatioEstimation = errorNorm;
@@ -103,7 +127,10 @@ namespace MGroup.NumericalAnalyzers.Discretization.NonLinear
 						IncrementalDisplacementsLog.StoreDisplacements(uPlusdu);
 					}
 
-					if (errorNorm < residualTolerance)
+					// Use the same convergence path for a forced stop, including increment logs.
+					if (forcedIterationCount > 0
+						? iteration + 1 == forcedIterationCount
+						: errorNorm < residualTolerance)
 					{
 						if (analysisStatistics.ResidualNormRatioEstimation < errorNorm)
 						{
@@ -143,6 +170,12 @@ namespace MGroup.NumericalAnalyzers.Discretization.NonLinear
 		{
 			private bool stopIfNotConverged = true;
 
+			/// <summary>
+			/// Exact iterations per load increment; zero uses normal convergence.
+			/// Positive values override the residual tolerance and maximum iteration limit.
+			/// </summary>
+			public int earlyStopIteration { get; set; } = 0;
+
 			public Builder(IAlgebraicModel algebraicModel, ISolver solver, INonLinearProvider provider, int numIncrements, bool stopIfNotConverged = true)
 				: base(algebraicModel, solver, provider, numIncrements)
 			{
@@ -153,7 +186,10 @@ namespace MGroup.NumericalAnalyzers.Discretization.NonLinear
 			}
 
 			public LoadControlAnalyzer Build() => new LoadControlAnalyzer(algebraicModel, solver, provider,
-				numIncrements, maxIterationsPerIncrement, numIterationsForMatrixRebuild, residualTolerance, stopIfNotConverged);
+				numIncrements, maxIterationsPerIncrement, numIterationsForMatrixRebuild, residualTolerance, stopIfNotConverged)
+				{
+					earlyStopIteration = this.earlyStopIteration
+				};
 		}
 	}
 }
