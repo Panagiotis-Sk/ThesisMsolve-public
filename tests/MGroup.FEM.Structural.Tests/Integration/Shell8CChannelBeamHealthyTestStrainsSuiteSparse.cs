@@ -40,9 +40,27 @@ namespace MGroup.FEM.Structural.Tests.Integration
 
 		private static IncrementalDisplacementsLog SolveModel(Model model, List<int> validNodes)
         {
-			var elementForStrainLogging = (Shell8NonLinear)model.ElementsDictionary[1];
-            var ips = elementForStrainLogging.QuadratureForStiffness.IntegrationPoints;
-            elementForStrainLogging.logStrains = true;
+			// Gauss point index in lastConvergedStrains for GaussLegendre3D(2, 2, 3): Xi fastest, then Eta, then Zeta
+			// (index = 4*iZeta + 2*iEta + iXi). a = 1/sqrt(3) = 0.5774, c = sqrt(3/5) = 0.7746.
+			// Nearest corner node = local index in element.Nodes: 0 (+1,+1), 1 (-1,+1), 2 (-1,-1), 3 (+1,-1).
+			//  Index |  Xi  |  Eta |  Zeta | Layer  | Quadrant (Xi, Eta)       | Nearest corner node
+			//  ------+------+------+-------+--------+--------------------------+--------------------
+			//    0   |  -a  |  -a  |  -c   | bottom | bottom-left  (ξ<0, η<0)  | 2
+			//    1   |  +a  |  -a  |  -c   | bottom | bottom-right (ξ>0, η<0)  | 3
+			//    2   |  -a  |  +a  |  -c   | bottom | top-left     (ξ<0, η>0)  | 1
+			//    3   |  +a  |  +a  |  -c   | bottom | top-right    (ξ>0, η>0)  | 0
+			//    4   |  -a  |  -a  |   0   | middle | bottom-left  (ξ<0, η<0)  | 2
+			//    5   |  +a  |  -a  |   0   | middle | bottom-right (ξ>0, η<0)  | 3
+			//    6   |  -a  |  +a  |   0   | middle | top-left     (ξ<0, η>0)  | 1
+			//    7   |  +a  |  +a  |   0   | middle | top-right    (ξ>0, η>0)  | 0
+			//    8   |  -a  |  -a  |  +c   | top    | bottom-left  (ξ<0, η<0)  | 2
+			//    9   |  +a  |  -a  |  +c   | top    | bottom-right (ξ>0, η<0)  | 3
+			//   10   |  -a  |  +a  |  +c   | top    | top-left     (ξ<0, η>0)  | 1
+			//   11   |  +a  |  +a  |  +c   | top    | top-right    (ξ>0, η>0)  | 0
+			var elementA = (Shell8NonLinear)model.ElementsDictionary[1];
+			var elementB = (Shell8NonLinear)model.ElementsDictionary[2];
+			elementA.logStrains = true;
+			elementB.logStrains = true;
 
             var solverFactory = new SuiteSparseSolver.Factory() { DofOrderer = new DofOrderer(new NodeMajorDofOrderingStrategy(), new NodeMajorReordering()) };
             var algebraicModel = solverFactory.BuildAlgebraicModel(model);
@@ -77,38 +95,19 @@ namespace MGroup.FEM.Structural.Tests.Integration
 
             ExportLinearResultsToVtk(vtkPath, model, algebraicModel, vector, validNodes);
 
-            var strains = elementForStrainLogging.lastConvergedStrains;
-			Assert.NotNull(strains);
+			Assert.NotNull(elementA.lastConvergedStrains);
+			Assert.NotNull(elementB.lastConvergedStrains);
 
-            //// 1. Find GP at the BOTTOM surface (minimum Zeta) 
-            //// and closest to the center (Xi ~ 0, Eta ~ 0)
-            //int bottomGpIndex = ips.Select((gp, index) => new { gp, index })
-            //                       .OrderBy(x => x.gp.Zeta)              // Ascending order (bottom surface)
-            //                       .ThenBy(x => Math.Abs(x.gp.Xi))       // Closest to 0 (center)
-            //                       .ThenBy(x => Math.Abs(x.gp.Eta))
-            //                       .First().index;
+			// Strain vector per Gauss point: [E11, E22, E33, 2E12, 2E23, 2E31] (Green-Lagrange, global Cartesian axes).
+			double[] strainsA = elementA.lastConvergedStrains[11];
+			double epsilonXX_A = strainsA[0];
+			double epsilonYY_A = strainsA[1];
+			double gammaXY_A = strainsA[3];
 
-            //// 2. Find GP at the MID surface (Zeta closest to 0)
-            //int midGpIndex = ips.Select((gp, index) => new { gp, index })
-            //                    .OrderBy(x => Math.Abs(x.gp.Zeta))       // Zeta closest to 0
-            //                    .First().index;
-
-            //// 3. Find GP at the TOP surface (maximum Zeta)
-            //int topGpIndex = ips.Select((gp, index) => new { gp, index })
-            //                    .OrderByDescending(x => x.gp.Zeta)       // Descending order (top surface)
-            //                    .First().index;
-
-            //// Store the strains of the top surface for the current increment
-            //double[] topStrains = (double[])elementForStrainLogging.lastConvergedStrains[topGpIndex].Clone();
-
-            //// Alternatively, select the Gauss point by proximity to a node instead of by natural coordinates.
-            //var nearestToNode = Shell8StrainLocator.GetStrainsAtNearestGaussPoint(model, nodeId: 7);
-            //Assert.NotNull(nearestToNode.Strains);
-
-            //// Same node, but restricted to the top surface of the shell.
-            //var nearestToNodeAtTop = Shell8StrainLocator.GetStrainsAtNearestGaussPoint(
-            //    model, nodeId: 7, preferredZeta: 1d);
-            //Assert.NotNull(nearestToNodeAtTop.Strains);
+			double[] strainsB = elementB.lastConvergedStrains[11];
+			double epsilonXX_B = strainsB[0];
+			double epsilonYY_B = strainsB[1];
+			double gammaXY_B = strainsB[3];
 
             return log1;
 		}

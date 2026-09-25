@@ -104,7 +104,7 @@ namespace MGroup.FEM.Structural.Tests.ExampleModels
                         model.NodesDictionary[elementData.shell8Data[i, 6 + 1]],
                         model.NodesDictionary[elementData.shell8Data[i, 7 + 1]]
                     },
-                    new ShellElasticMaterial3D(youngModulus: 207000d, poissonRation: 0.3, shearCorrectionCoefficientK: 5 / 6d),
+                    new ShellElasticMaterial3D(youngModulus: 197000d, poissonRation: 0.3, shearCorrectionCoefficientK: 5 / 6d),
                     GaussLegendre3D.GetQuadratureWithOrder(orderXi: 2, orderEta: 2, orderZeta: 3)
                 )
                 {
