@@ -33,7 +33,7 @@ namespace MGroup.FEM.Structural.Tests.Integration
 		[Fact]
 		private static void RunTest()
 		{
-			var (model, validNodes) = Shell8CChannelBeamHealthyExample.CreateModel();
+			var (model, validNodes) = Shell8CChannelBeamHealthyTwoLoadsFlangeUzMpcExample.CreateModel();
 			var computedDisplacements = SolveModel(model, validNodes);
             //Assert.True(Utilities.AreDisplacementsSame(Shell8CChannelBeamHealthySimpleExample.GetExpectedDisplacements(), computedDisplacements, tolerance: 1E-11));
         }
@@ -57,10 +57,14 @@ namespace MGroup.FEM.Structural.Tests.Integration
 			//    9   |  +a  |  -a  |  +c   | top    | bottom-right (ξ>0, η<0)  | 3
 			//   10   |  -a  |  +a  |  +c   | top    | top-left     (ξ<0, η>0)  | 1
 			//   11   |  +a  |  +a  |  +c   | top    | top-right    (ξ>0, η>0)  | 0
-			var elementA = (Shell8NonLinear)model.ElementsDictionary[1];
-			var elementB = (Shell8NonLinear)model.ElementsDictionary[2];
-			elementA.logStrains = true;
+			var elementA = (Shell8NonLinear)model.ElementsDictionary[432];
+			var elementB = (Shell8NonLinear)model.ElementsDictionary[996];
+            var elementC = (Shell8NonLinear)model.ElementsDictionary[378];
+            var elementD = (Shell8NonLinear)model.ElementsDictionary[985];
+            elementA.logStrains = true;
 			elementB.logStrains = true;
+            elementC.logStrains = true;
+            elementD.logStrains = true;
 
             var solverFactory = new SuiteSparseSolver.Factory() { DofOrderer = new DofOrderer(new NodeMajorDofOrderingStrategy(), new NodeMajorReordering()) };
             var algebraicModel = solverFactory.BuildAlgebraicModel(model);
@@ -70,8 +74,8 @@ namespace MGroup.FEM.Structural.Tests.Integration
 			var loadControlAnalyzerBuilder = new LoadControlAnalyzer.Builder(algebraicModel, solver, problem, numIncrements: 1);
 			loadControlAnalyzerBuilder.ResidualTolerance = 1E-3;
 			loadControlAnalyzerBuilder.MaxIterationsPerIncrement = 100;
-			loadControlAnalyzerBuilder.NumIterationsForMatrixRebuild = 10;
-            loadControlAnalyzerBuilder.earlyStopIteration = 1;
+			loadControlAnalyzerBuilder.NumIterationsForMatrixRebuild = 1;
+            //loadControlAnalyzerBuilder.earlyStopIteration = 1;
             var loadControlAnalyzer = loadControlAnalyzerBuilder.Build();
 			var staticAnalyzer = new StaticAnalyzer(algebraicModel, problem, loadControlAnalyzer);
 
@@ -95,11 +99,13 @@ namespace MGroup.FEM.Structural.Tests.Integration
 
             ExportLinearResultsToVtk(vtkPath, model, algebraicModel, vector, validNodes);
 
-			Assert.NotNull(elementA.lastConvergedStrains);
+            Assert.NotNull(elementA.lastConvergedStrains);
 			Assert.NotNull(elementB.lastConvergedStrains);
+            Assert.NotNull(elementC.lastConvergedStrains);
+            Assert.NotNull(elementD.lastConvergedStrains);
 
-			// Strain vector per Gauss point: [E11, E22, E33, 2E12, 2E23, 2E31] (Green-Lagrange, global Cartesian axes).
-			double[] strainsA = elementA.lastConvergedStrains[11];
+            // Strain vector per Gauss point: [E11, E22, E33, 2E12, 2E23, 2E31] (Green-Lagrange, global Cartesian axes).
+            double[] strainsA = elementA.lastConvergedStrains[10];
 			double epsilonXX_A = strainsA[0];
 			double epsilonYY_A = strainsA[1];
 			double gammaXY_A = strainsA[3];
@@ -108,6 +114,16 @@ namespace MGroup.FEM.Structural.Tests.Integration
 			double epsilonXX_B = strainsB[0];
 			double epsilonYY_B = strainsB[1];
 			double gammaXY_B = strainsB[3];
+
+            double[] strainsC = elementC.lastConvergedStrains[8];
+            double epsilonXX_C = strainsC[0];
+            double epsilonYY_C = strainsC[1];
+            double gammaXY_C = strainsC[3];
+
+            double[] strainsD = elementD.lastConvergedStrains[9];
+            double epsilonXX_D = strainsD[0];
+            double epsilonYY_D = strainsD[1];
+            double gammaXY_D = strainsD[3];
 
             return log1;
 		}
