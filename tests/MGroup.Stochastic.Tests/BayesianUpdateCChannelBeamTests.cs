@@ -31,8 +31,8 @@ namespace MGroup.Stochastic.Tests
 
             // Uniform prior on mu +/- 3 sigma (covers ~99.7% of the load distribution of the paper)
             var prior = new MultivariateUniformDistribution(
-                new double[] { muP - 3 * sigmaP, muP - 3 * sigmaP, muXL - 3 * sigmaX, muXR - 3 * sigmaX },
-                new double[] { muP + 3 * sigmaP, muP + 3 * sigmaP, muXL + 3 * sigmaX, muXR + 3 * sigmaX });
+                new double[] { muP - 3 * sigmaP, muP - 3 * sigmaP, 540, 878 },
+                new double[] { muP + 3 * sigmaP, muP + 3 * sigmaP, 740, 1078 });
 
             // Load case: xl = 634, Pl = 107.91, xr = 986, Pr = 112.815
             // Measured strains [microstrain]: {exx_L, eyy_L, exy_L, exx_R, eyy_R, exy_R}
