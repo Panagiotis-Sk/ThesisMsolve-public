@@ -2,14 +2,15 @@
 using MGroup.Constitutive.Structural.BoundaryConditions;
 using MGroup.Constitutive.Structural.Shells;
 using MGroup.FEM.Structural.Shells;
+using MGroup.FEM.Structural.Tests.Commons;
+using MGroup.MSolve.Discretization.Dofs;
 using MGroup.MSolve.Discretization.Entities;
 using MGroup.MSolve.Numerics.Integration.Quadratures;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.Linq;
 using System.IO; 
-using MGroup.MSolve.Discretization.Dofs;
+using System.Linq;
 
 namespace MGroup.FEM.Structural.Tests.ExampleModels
 {
@@ -23,8 +24,8 @@ namespace MGroup.FEM.Structural.Tests.ExampleModels
             var model = new Model();
             model.SubdomainsDictionary.Add(key: 0, new Subdomain(id: 0));
 
-            string nodeTxtPath = @"D:\ANSYS_WORKING_DIRECTORY\N_AR_1.txt";
-            string elemTxtPath = @"D:\ANSYS_WORKING_DIRECTORY\E_AR_1.txt";
+            string nodeTxtPath = MeshFileLocator.GetPath("N_AR_1.txt");
+            string elemTxtPath = MeshFileLocator.GetPath("E_AR_1.txt");
 
             double[,] nodeCoords = ReadNodeDataFromTxt(nodeTxtPath);
             var elementData  = ReadShell8AndShell6FromTxt(elemTxtPath);
