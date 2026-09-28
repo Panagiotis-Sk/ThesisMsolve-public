@@ -41,7 +41,7 @@ namespace MGroup.Stochastic.Tests
             // Measurement error: sigma = 5% of each measurement, given as variance (sigma^2)
             var measurementError = measurementValues.Select(m => Math.Pow(0.05 * m, 2)).ToArray();
 
-            var model = new FiniteElementModelCChannelBeamFlangeUzMpcExample();
+            var model = new FiniteElementModelCChannelBeamTwoLoadsExample();
             var bayesianInstance = new BayesianUpdate(model.CreateModel, prior, measurementValues, measurementError);
             var sampler = new MetropolisHastings(4, bayesianInstance.PosteriorModel, proposal);
             var samples = sampler.GenerateSamples(1000);

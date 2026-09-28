@@ -33,7 +33,7 @@ namespace MGroup.FEM.Structural.Tests.Integration
 		[Fact]
 		private static void RunTest()
 		{
-			var (model, validNodes) = Shell8CChannelBeamHealthyTwoLoadsFlangeUzMpcExample.CreateModel();
+			var (model, validNodes) = Shell8CChannelBeamHealthyTwoLoadsExample.CreateModel();
 			var computedDisplacements = SolveModel(model, validNodes);
             //Assert.True(Utilities.AreDisplacementsSame(Shell8CChannelBeamHealthySimpleExample.GetExpectedDisplacements(), computedDisplacements, tolerance: 1E-11));
         }
@@ -74,7 +74,7 @@ namespace MGroup.FEM.Structural.Tests.Integration
 			var loadControlAnalyzerBuilder = new LoadControlAnalyzer.Builder(algebraicModel, solver, problem, numIncrements: 1);
 			loadControlAnalyzerBuilder.ResidualTolerance = 1E-3;
 			loadControlAnalyzerBuilder.MaxIterationsPerIncrement = 100;
-			loadControlAnalyzerBuilder.NumIterationsForMatrixRebuild = 1;
+            loadControlAnalyzerBuilder.NumIterationsForMatrixRebuild = 1;
             //loadControlAnalyzerBuilder.earlyStopIteration = 1;
             var loadControlAnalyzer = loadControlAnalyzerBuilder.Build();
 			var staticAnalyzer = new StaticAnalyzer(algebraicModel, problem, loadControlAnalyzer);
@@ -93,11 +93,11 @@ namespace MGroup.FEM.Structural.Tests.Integration
 
             var vector = loadControlAnalyzer.CurrentAnalysisResult;
 
-            string outDir = @"D:\ANSYS_WORKING_DIRECTORY";
-            Directory.CreateDirectory(outDir);
-            string vtkPath = Path.Combine(outDir, "CChannelBeamHealthy_NonLinearResults.vtk");
+            //string outDir = @"D:\ANSYS_WORKING_DIRECTORY";
+            //Directory.CreateDirectory(outDir);
+            //string vtkPath = Path.Combine(outDir, "CChannelBeamHealthy_NonLinearResults.vtk");
 
-            ExportLinearResultsToVtk(vtkPath, model, algebraicModel, vector, validNodes);
+            //ExportLinearResultsToVtk(vtkPath, model, algebraicModel, vector, validNodes);
 
             Assert.NotNull(elementA.lastConvergedStrains);
 			Assert.NotNull(elementB.lastConvergedStrains);
