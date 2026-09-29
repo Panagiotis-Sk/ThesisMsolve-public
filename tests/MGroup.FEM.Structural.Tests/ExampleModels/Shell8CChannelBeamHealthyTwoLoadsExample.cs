@@ -22,7 +22,7 @@ namespace MGroup.FEM.Structural.Tests.ExampleModels
         private const double length = 1258d;
         private const double beam = 35.8;
         private const double hWeb = 17.5;
-        private const double zCent = 13.1744350282;
+        private const double zCent = 13.55444785;
         private const double xL = 595d;
         private const double xR = 998d;
         private const double pLeft = -7.5*9.81;

@@ -30,12 +30,12 @@ namespace MGroup.Stochastic.Tests.SupportiveClasses
 		private const double length = 1258d;
 		private const double beam = 35.8;
 		private const double hWeb = 17.5;
-		private const double zCent = 13.1744350282;
+		private const double zCent = 13.55444785;
 
-		// Rosette sampling points: one element and one Gauss point per rosette.
-		// Gauss point index for GaussLegendre3D(2,2,3): index = 4*iZeta + 2*iEta + iXi.
-		// Indices 8-11 lie on the top layer (zeta = +c).
-		private const int leftRosetteElementId = 432;
+        // Rosette sampling points: one element and one Gauss point per rosette.
+        // Gauss point index for GaussLegendre3D(2,2,3): index = 4*iZeta + 2*iEta + iXi.
+        // Indices 8-11 lie on the top layer (zeta = +c).
+        private const int leftRosetteElementId = 432;
 		private const int leftRosetteGaussPoint = 10;
 		private const int rightRosetteElementId = 1039;
 		private const int rightRosetteGaussPoint = 10;

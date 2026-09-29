@@ -93,11 +93,11 @@ namespace MGroup.FEM.Structural.Tests.Integration
 
             var vector = loadControlAnalyzer.CurrentAnalysisResult;
 
-            //string outDir = @"D:\ANSYS_WORKING_DIRECTORY";
-            //Directory.CreateDirectory(outDir);
-            //string vtkPath = Path.Combine(outDir, "CChannelBeamHealthy_NonLinearResults.vtk");
+            string outDir = @"D:\ANSYS_WORKING_DIRECTORY";
+            Directory.CreateDirectory(outDir);
+            string vtkPath = Path.Combine(outDir, "CChannelBeamHealthy_NonLinearResults.vtk");
 
-            //ExportLinearResultsToVtk(vtkPath, model, algebraicModel, vector, validNodes);
+            ExportLinearResultsToVtk(vtkPath, model, algebraicModel, vector, validNodes);
 
             Assert.NotNull(elementA.lastConvergedStrains);
 			Assert.NotNull(elementB.lastConvergedStrains);
