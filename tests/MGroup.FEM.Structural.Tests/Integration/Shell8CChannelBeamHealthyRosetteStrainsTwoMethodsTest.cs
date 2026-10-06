@@ -10,6 +10,7 @@ using MGroup.MSolve.DataStructures;
 using MGroup.MSolve.Discretization.Dofs;
 using MGroup.MSolve.Discretization.Entities;
 using MGroup.MSolve.Numerics.Integration.Quadratures;
+using MGroup.MSolve.Numerics.Interpolation.GaussPointExtrapolation;
 using MGroup.MSolve.Solution;
 using MGroup.MSolve.Solution.LinearSystem;
 using MGroup.NumericalAnalyzers;
@@ -28,7 +29,7 @@ using System.IO;
 
 namespace MGroup.FEM.Structural.Tests.Integration
 {
-	public static class Shell8CChannelBeamHealthyTestStrainsSuiteSparse
+	public static class Shell8CChannelBeamHealthyRosetteStrainsTwoMethodsTest
     {
 		[Fact]
 		private static void RunTest()
@@ -65,6 +66,13 @@ namespace MGroup.FEM.Structural.Tests.Integration
 			elementB.logStrains = true;
             elementC.logStrains = true;
             elementD.logStrains = true;
+
+			// Elements around the left rosette (x = 269, y = 11.9)
+			int[] leftElementIds = { 432, 996, 378, 985 };
+			foreach (int id in leftElementIds)
+			{
+				((Shell8NonLinear)model.ElementsDictionary[id]).logStrains = true;
+			}
 
             var solverFactory = new SuiteSparseSolver.Factory() { DofOrderer = new DofOrderer(new NodeMajorDofOrderingStrategy(), new NodeMajorReordering()) };
             var algebraicModel = solverFactory.BuildAlgebraicModel(model);
@@ -125,7 +133,73 @@ namespace MGroup.FEM.Structural.Tests.Integration
             double epsilonYY_D = strainsD[1];
             double gammaXY_D = strainsD[3];
 
+			// Each result is {exx, eyy, gxy} at zeta = +1. Relative difference = (method2 - method1) / method1.
+			int[] rightElementIds = { 1039, 1546, 1028, 1502 };
+			var (method1Right, method2Right, method2PerElementRight, relativeDifferenceRight) =
+				ComputeRosetteStrains(model, rightElementIds, x: 320, y: 23.9);
+			var (method1Left, method2Left, method2PerElementLeft, relativeDifferenceLeft) =
+				ComputeRosetteStrains(model, leftElementIds, x: 269, y: 11.9);
+
             return log1;
+		}
+
+		// Strains at a rosette that coincides with a corner node shared by the 4 given flange elements, at zeta = +1.
+		// Method 1: per element, the top/mid Gauss points of the quadrant nearest the node are extrapolated linearly to
+		//           zeta = +1, then the 4 resulting points are interpolated bilinearly to (x, y).
+		// Method 2: per element, the 4 top and the 4 mid Gauss points are extrapolated in-plane to the node, then linearly
+		//           to zeta = +1, and the 4 element values are averaged.
+		private static (double[] method1, double[] method2, double[][] method2PerElement, double[] relativeDifference)
+			ComputeRosetteStrains(Model model, int[] elementIds, double x, double y)
+		{
+			double c = Math.Sqrt(3.0 / 5.0);
+			var points = new (double x, double y, double[] strains)[4];
+			var method2PerElement = new double[4][];
+			for (int e = 0; e < 4; e++)
+			{
+				var element = (Shell8NonLinear)model.ElementsDictionary[elementIds[e]];
+				// lastConvergedStrains[gp] = [E11, E22, E33, 2E12, 2E23, 2E31]; keep {exx, eyy, gxy}.
+				double[][] strains = element.lastConvergedStrains.Select(s => new[] { s[0], s[1], s[3] }).ToArray();
+
+				int localNode = Enumerable.Range(0, 4).Single(
+					i => Math.Abs(element.Nodes[i].X - x) < 1e-6 && Math.Abs(element.Nodes[i].Y - y) < 1e-6);
+				var nodeNatural = element.Interpolation.NodalNaturalCoordinates[localNode];
+
+				// Method 1: Gauss point index = 4*iZeta + 2*iEta + iXi (see table in SolveModel)
+				int quadrant = 2 * (nodeNatural.Eta > 0 ? 1 : 0) + (nodeNatural.Xi > 0 ? 1 : 0);
+				var gaussPointPosition = element.Interpolation.TransformNaturalToCartesian(
+					element.Nodes, element.QuadratureForStiffness.IntegrationPoints[8 + quadrant]);
+				var surfaceStrains = new double[3];
+				for (int k = 0; k < 3; k++)
+				{
+					surfaceStrains[k] = strains[4 + quadrant][k] + (strains[8 + quadrant][k] - strains[4 + quadrant][k]) / c;
+				}
+				points[e] = (gaussPointPosition.X, gaussPointPosition.Y, surfaceStrains);
+
+				// Method 2: layers are slices [4*iZeta .. 4*iZeta+3], in the same order as GaussLegendre2D 2x2
+				var extrapolation = ExtrapolationGaussLegendre2x2.UniqueInstance;
+				double[] mid = extrapolation.ExtrapolateTensorFromGaussPoints(strains.Skip(4).Take(4).ToArray(), nodeNatural);
+				double[] top = extrapolation.ExtrapolateTensorFromGaussPoints(strains.Skip(8).Take(4).ToArray(), nodeNatural);
+				method2PerElement[e] = new double[3];
+				for (int k = 0; k < 3; k++)
+				{
+					method2PerElement[e][k] = mid[k] + (top[k] - mid[k]) / c;
+				}
+			}
+
+			// Bilinear interpolation on the axis-aligned rectangle formed by the 4 points
+			double lx = points.Max(p => p.x) - points.Min(p => p.x);
+			double ly = points.Max(p => p.y) - points.Min(p => p.y);
+			var method1 = new double[3];
+			var method2 = new double[3];
+			var relativeDifference = new double[3];
+			for (int k = 0; k < 3; k++)
+			{
+				method1[k] = points.Sum(p => (1 - Math.Abs(x - p.x) / lx) * (1 - Math.Abs(y - p.y) / ly) * p.strains[k]);
+				method2[k] = method2PerElement.Average(s => s[k]);
+				relativeDifference[k] = (method2[k] - method1[k]) / method1[k];
+			}
+
+			return (method1, method2, method2PerElement, relativeDifference);
 		}
 
         private static void ExportLinearResultsToVtk<TMatrix>(

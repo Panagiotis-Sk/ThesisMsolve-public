@@ -18,7 +18,7 @@ using MGroup.FEM.Structural.Tests.Commons;
 
 namespace MGroup.FEM.Structural.Tests.Integration
 {
-    public static class Shell8CChannelBeamHealthySimpleTestStrains
+    public static class Shell8CChannelBeamHealthyStrainsTest
     {
         [Fact]
         private static void RunTest()
