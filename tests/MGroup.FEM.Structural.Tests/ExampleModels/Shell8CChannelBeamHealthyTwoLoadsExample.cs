@@ -23,9 +23,9 @@ namespace MGroup.FEM.Structural.Tests.ExampleModels
         private const double beam = 35.8;
         private const double hWeb = 17.5;
         private const double zCent = 13.55444785;
-        private const double xL = 595d;
-        private const double xR = 998d;
-        private const double pLeft = -7.5*9.81;
+        private const double xL = 540d;
+        private const double xR = 878d;
+        private const double pLeft = -17.5*9.81;
         private const double pRight = -20 * 9.81;
 
         public static (Model model, List<int> validNodes) CreateModel()

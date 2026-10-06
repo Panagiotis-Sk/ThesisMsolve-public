@@ -57,10 +57,10 @@ namespace MGroup.FEM.Structural.Tests.Integration
 			//    9   |  +a  |  -a  |  +c   | top    | bottom-right (ξ>0, η<0)  | 3
 			//   10   |  -a  |  +a  |  +c   | top    | top-left     (ξ<0, η>0)  | 1
 			//   11   |  +a  |  +a  |  +c   | top    | top-right    (ξ>0, η>0)  | 0
-			var elementA = (Shell8NonLinear)model.ElementsDictionary[432];
-			var elementB = (Shell8NonLinear)model.ElementsDictionary[996];
-            var elementC = (Shell8NonLinear)model.ElementsDictionary[378];
-            var elementD = (Shell8NonLinear)model.ElementsDictionary[985];
+			var elementA = (Shell8NonLinear)model.ElementsDictionary[1039];
+			var elementB = (Shell8NonLinear)model.ElementsDictionary[1546];
+            var elementC = (Shell8NonLinear)model.ElementsDictionary[1028];
+            var elementD = (Shell8NonLinear)model.ElementsDictionary[1502];
             elementA.logStrains = true;
 			elementB.logStrains = true;
             elementC.logStrains = true;
@@ -81,9 +81,9 @@ namespace MGroup.FEM.Structural.Tests.Integration
 
 			var watchDofs = new List<(INode node, IDofType dof)>
 			{
-				(model.NodesDictionary[6941], StructuralDof.TranslationX),
-				(model.NodesDictionary[6941], StructuralDof.TranslationY),
-				(model.NodesDictionary[6941], StructuralDof.TranslationZ)
+				(model.NodesDictionary[4496], StructuralDof.TranslationX),
+				(model.NodesDictionary[4496], StructuralDof.TranslationY),
+				(model.NodesDictionary[4496], StructuralDof.TranslationZ)
 			};
 			var log1 = new IncrementalDisplacementsLog(watchDofs, algebraicModel);
 			loadControlAnalyzer.IncrementalDisplacementsLog = log1;
