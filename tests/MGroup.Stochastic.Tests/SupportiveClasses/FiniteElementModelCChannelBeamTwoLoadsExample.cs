@@ -5,6 +5,7 @@ using MGroup.FEM.Structural.Shells;
 using MGroup.MSolve.Discretization.Dofs;
 using MGroup.MSolve.Discretization.Entities;
 using MGroup.MSolve.Numerics.Integration.Quadratures;
+using MGroup.MSolve.Numerics.Interpolation.GaussPointExtrapolation;
 using MGroup.NumericalAnalyzers;
 using MGroup.NumericalAnalyzers.Discretization.NonLinear;
 using MGroup.Solvers.Direct;
@@ -23,7 +24,8 @@ namespace MGroup.Stochastic.Tests.SupportiveClasses
 	// Parametric version of Shell8CChannelBeamHealthyTwoLoadsExample (no MPCs):
 	// the two loads are applied directly to single flange nodes (y = beam / 2, z = hWeb).
 	// Parameters: {P_L [N], P_R [N], X_L [mm], X_R [mm]}.
-	// Output: rosette strains in microstrain {exx_L, eyy_L, gxy_L, exx_R, eyy_R, gxy_R}.
+	// Output: rosette strains in microstrain {exx_L, eyy_L, gxy_L, exx_R, eyy_R, gxy_R},
+	// on the outer surface of the flange (zeta = +1), where the rosettes are bonded.
 	// Since there are no MPCs, the stiffness matrix does not depend on the parameters (only the load vector does).
 	public class FiniteElementModelCChannelBeamTwoLoadsExample
 	{
@@ -32,13 +34,15 @@ namespace MGroup.Stochastic.Tests.SupportiveClasses
 		private const double hWeb = 17.5;
 		private const double zCent = 13.55444785;
 
-        // Rosette sampling points: one element and one Gauss point per rosette.
-        // Gauss point index for GaussLegendre3D(2,2,3): index = 4*iZeta + 2*iEta + iXi.
-        // Indices 8-11 lie on the top layer (zeta = +c).
-        private const int leftRosetteElementId = 432;
-		private const int leftRosetteGaussPoint = 10;
-		private const int rightRosetteElementId = 1039;
-		private const int rightRosetteGaussPoint = 10;
+		// Rosettes: each one coincides with a corner node shared by 4 flange elements.
+		// Gauss point index for GaussLegendre3D(2,2,3): index = 4*iZeta + 2*iEta + iXi.
+		// Indices 4-7 lie on the mid layer (zeta = 0) and 8-11 on the top layer (zeta = +c).
+		private const double xLeftRosette = 269d;
+		private const double yLeftRosette = 11.9;
+		private const double xRightRosette = 320d;
+		private const double yRightRosette = 23.9;
+		private static readonly int[] leftRosetteElementIds = { 432, 996, 378, 985 };
+		private static readonly int[] rightRosetteElementIds = { 1039, 1546, 1028, 1502 };
 
 		public double[] CreateModel(double[] parameters)
 		{
@@ -214,17 +218,17 @@ namespace MGroup.Stochastic.Tests.SupportiveClasses
 
 			model.BoundaryConditions.Add(new StructuralBoundaryConditionSet(constraints, loads));
 
-			// Enable strain logging only on the two rosette elements
-			var leftElement = (Shell8NonLinear)model.ElementsDictionary[leftRosetteElementId];
-			var rightElement = (Shell8NonLinear)model.ElementsDictionary[rightRosetteElementId];
-			leftElement.logStrains = true;
-			rightElement.logStrains = true;
+			// Enable strain logging only on the elements around the two rosettes
+			foreach (int id in leftRosetteElementIds.Concat(rightRosetteElementIds))
+			{
+				((Shell8NonLinear)model.ElementsDictionary[id]).logStrains = true;
+			}
 
 			SolveModel(model);
 
 			// Feature vector in the same order as the paper: {exx_L, eyy_L, gxy_L, exx_R, eyy_R, gxy_R}
-			var left = GetStrains(leftElement, leftRosetteGaussPoint);
-			var right = GetStrains(rightElement, rightRosetteGaussPoint);
+			var left = ComputeRosetteStrains(model, leftRosetteElementIds, xLeftRosette, yLeftRosette);
+			var right = ComputeRosetteStrains(model, rightRosetteElementIds, xRightRosette, yRightRosette);
 			return new double[] { left[0], left[1], left[2], right[0], right[1], right[2] };
 		}
 
@@ -250,14 +254,64 @@ namespace MGroup.Stochastic.Tests.SupportiveClasses
 			staticAnalyzer.Solve();
 		}
 
-		// Returns {exx, eyy, gxy} in microstrain at the given Gauss point.
-		// Strain vector per Gauss point: [E11, E22, E33, 2E12, 2E23, 2E31] in global Cartesian axes.
-		// Index 3 is the engineering shear strain (gxy = 2*exy).
-		private static double[] GetStrains(Shell8NonLinear element, int gaussPoint)
+		// Strains {exx, eyy, gxy} in microstrain at a rosette that coincides with a corner node shared by the 4 given
+		// flange elements, on the outer surface (zeta = +1). For each element, the 4 mid-layer (zeta = 0) and the 4 top-layer
+		// (zeta = +c) Gauss points are extrapolated in-plane to the node. The 4 element values are averaged in each layer
+		// (nodal averaging), and the averages are then extrapolated linearly through the thickness to zeta = +1:
+		// e(1) = e(0) + [e(c) - e(0)] / c.
+		// Strain vector per Gauss point: [E11, E22, E33, 2E12, 2E23, 2E31] in global Cartesian axes (index 3 = gxy).
+		// NOTE: ExtrapolationGaussLegendre2x2 assumes the Gauss point order of GaussLegendre2D 2x2 (Xi fastest, then Eta).
+		//       Each zeta layer of GaussLegendre3D(2, 2, 3) (indices 4-7 and 8-11) has the same order.
+		private static double[] ComputeRosetteStrains(Model model, int[] elementIds, double x, double y)
 		{
 			const double toMicrostrain = 1e6;
-			var strains = element.lastConvergedStrains[gaussPoint];
-			return new double[] { toMicrostrain * strains[0], toMicrostrain * strains[1], toMicrostrain * strains[3] };
+			double c = Math.Sqrt(3.0 / 5.0);
+			var extrapolation = ExtrapolationGaussLegendre2x2.UniqueInstance;
+			var midAverage = new double[3];
+			var topAverage = new double[3];
+			foreach (int elementId in elementIds)
+			{
+				var element = (Shell8NonLinear)model.ElementsDictionary[elementId];
+				// Keep {exx, eyy, gxy} of each Gauss point
+				double[][] strains = element.lastConvergedStrains.Select(s => new[] { s[0], s[1], s[3] }).ToArray();
+
+				// Natural coordinates of the rosette node within the element
+				int localNode = -1;
+				for (int i = 0; i < 4; i++)
+				{
+					if (Math.Abs(element.Nodes[i].X - x) < 1e-6 && Math.Abs(element.Nodes[i].Y - y) < 1e-6)
+					{
+						if (localNode != -1)
+						{
+							throw new InvalidOperationException($"More than one corner node of element {element.ID} at ({x}, {y}).");
+						}
+						localNode = i;
+					}
+				}
+
+				if (localNode == -1)
+				{
+					throw new InvalidOperationException($"No corner node of element {element.ID} at ({x}, {y}).");
+				}
+				var nodeNatural = element.Interpolation.NodalNaturalCoordinates[localNode];
+
+				double[] mid = extrapolation.ExtrapolateTensorFromGaussPoints(strains.Skip(4).Take(4).ToArray(), nodeNatural);
+				double[] top = extrapolation.ExtrapolateTensorFromGaussPoints(strains.Skip(8).Take(4).ToArray(), nodeNatural);
+				for (int k = 0; k < 3; k++)
+				{
+					midAverage[k] += mid[k] / elementIds.Length;
+					topAverage[k] += top[k] / elementIds.Length;
+				}
+			}
+
+			// Linear extrapolation through the thickness to zeta = +1, converted to microstrain
+			var rosetteStrains = new double[3];
+			for (int k = 0; k < 3; k++)
+			{
+				rosetteStrains[k] = toMicrostrain * (midAverage[k] + (topAverage[k] - midAverage[k]) / c);
+			}
+
+			return rosetteStrains;
 		}
 
 		public static double[,] ReadNodeDataFromTxt(string filePath)
