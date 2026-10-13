@@ -16,7 +16,7 @@ using static MGroup.FEM.Structural.Shells.Shell8NonLinear;
 namespace MGroup.FEM.Structural.Tests.ExampleModels
 {
     // Same as Shell8CChannelBeamHealthyTwoLoadsFlangeUzMpcExample, but without MPCs:
-    // the two loads are applied directly to single flange nodes (case 6 of the comparison table).
+    // the two loads are applied directly to single flange nodes
     public class Shell8CChannelBeamHealthyTwoLoadsExample
     {
         private const double length = 1258d;
@@ -25,8 +25,8 @@ namespace MGroup.FEM.Structural.Tests.ExampleModels
         private const double zCent = 13.55444785;
         private const double xL = 540d;
         private const double xR = 878d;
-        private const double pLeft = -17.5*9.81;
-        private const double pRight = -20 * 9.81;
+        private const double pL = 17.5*9.81;
+        private const double pR = 20 * 9.81;
 
         public static (Model model, List<int> validNodes) CreateModel()
         {
@@ -196,8 +196,8 @@ namespace MGroup.FEM.Structural.Tests.ExampleModels
                 constraints,
                 new[]
                 {
-                    new NodalLoad(model.NodesDictionary[leftLoadedNodeId], StructuralDof.TranslationZ, amount: pLeft),
-                    new NodalLoad(model.NodesDictionary[rightLoadedNodeId], StructuralDof.TranslationZ, amount: pRight)
+                    new NodalLoad(model.NodesDictionary[leftLoadedNodeId], StructuralDof.TranslationZ, amount: -pL),
+                    new NodalLoad(model.NodesDictionary[rightLoadedNodeId], StructuralDof.TranslationZ, amount: -pR)
                 }
             ));
 
