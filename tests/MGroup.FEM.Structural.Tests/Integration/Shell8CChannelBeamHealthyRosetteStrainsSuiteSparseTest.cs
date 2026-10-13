@@ -60,6 +60,10 @@ namespace MGroup.FEM.Structural.Tests.Integration
 			//   11   |  +a  |  +a  |  +c   | top    | top-right    (ξ>0, η>0)  | 0
 
 			// Elements around the rosettes (4 flange elements sharing the rosette node)
+			//int[] leftElementIds = { 56, 108, 42, 105 };        // left rosette (x = 269, y = 11.9)
+			//int[] rightElementIds = { 113, 164, 110, 153 };   // right rosette (x = 320, y = 23.9)
+			//int[] leftElementIds = { 135, 295, 108, 289 };        // left rosette (x = 269, y = 11.9)
+			//int[] rightElementIds = { 312, 463, 306, 441 };   // right rosette (x = 320, y = 23.9)
 			int[] leftElementIds = { 432, 996, 378, 985 };        // left rosette (x = 269, y = 11.9)
 			int[] rightElementIds = { 1039, 1546, 1028, 1502 };   // right rosette (x = 320, y = 23.9)
 			foreach (int id in leftElementIds.Concat(rightElementIds))
@@ -73,18 +77,18 @@ namespace MGroup.FEM.Structural.Tests.Integration
             var problem = new ProblemStructural(model, algebraicModel);
 
 			var loadControlAnalyzerBuilder = new LoadControlAnalyzer.Builder(algebraicModel, solver, problem, numIncrements: 1);
-			loadControlAnalyzerBuilder.ResidualTolerance = 1E-3;
-			loadControlAnalyzerBuilder.MaxIterationsPerIncrement = 100;
-            loadControlAnalyzerBuilder.NumIterationsForMatrixRebuild = 10;
-            //loadControlAnalyzerBuilder.earlyStopIteration = 1;
+            loadControlAnalyzerBuilder.ResidualTolerance = 1E-3;          // not used when earlyStopIteration > 0
+            loadControlAnalyzerBuilder.MaxIterationsPerIncrement = 100;    // not used when earlyStopIteration > 0
+            loadControlAnalyzerBuilder.NumIterationsForMatrixRebuild = 1;  // not used when earlyStopIteration > 0; full nonlinear analysis needs 1 to converge
+            loadControlAnalyzerBuilder.earlyStopIteration = 1;             // linear solution; read lastConvergedSmallStrains
             var loadControlAnalyzer = loadControlAnalyzerBuilder.Build();
 			var staticAnalyzer = new StaticAnalyzer(algebraicModel, problem, loadControlAnalyzer);
 
 			var watchDofs = new List<(INode node, IDofType dof)>
 			{
-				(model.NodesDictionary[4496], StructuralDof.TranslationX),
-				(model.NodesDictionary[4496], StructuralDof.TranslationY),
-				(model.NodesDictionary[4496], StructuralDof.TranslationZ)
+				(model.NodesDictionary[6168], StructuralDof.TranslationX),
+				(model.NodesDictionary[6168], StructuralDof.TranslationY),
+				(model.NodesDictionary[6168], StructuralDof.TranslationZ)
 			};
 			var log1 = new IncrementalDisplacementsLog(watchDofs, algebraicModel);
 			loadControlAnalyzer.IncrementalDisplacementsLog = log1;
@@ -102,7 +106,7 @@ namespace MGroup.FEM.Structural.Tests.Integration
 
 			foreach (int id in leftElementIds.Concat(rightElementIds))
 			{
-				Assert.NotNull(((Shell8NonLinear)model.ElementsDictionary[id]).lastConvergedStrains);
+				Assert.NotNull(((Shell8NonLinear)model.ElementsDictionary[id]).lastConvergedSmallStrains);
 			}
 
 			// Strains {exx, eyy, gxy} at the rosettes, on the outer surface of the flange (zeta = +1)
@@ -129,7 +133,7 @@ namespace MGroup.FEM.Structural.Tests.Integration
 			{
 				var element = (Shell8NonLinear)model.ElementsDictionary[elementId];
 				// lastConvergedStrains[gp] = [E11, E22, E33, 2E12, 2E23, 2E31]; keep {exx, eyy, gxy}.
-				double[][] strains = element.lastConvergedStrains.Select(s => new[] { s[0], s[1], s[3] }).ToArray();
+				double[][] strains = element.lastConvergedSmallStrains.Select(s => new[] { s[0], s[1], s[3] }).ToArray();
 
 				// Natural coordinates of the rosette node within the element
 				int localNode = -1;

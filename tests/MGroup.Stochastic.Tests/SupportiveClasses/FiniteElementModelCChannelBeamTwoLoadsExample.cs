@@ -244,10 +244,11 @@ namespace MGroup.Stochastic.Tests.SupportiveClasses
 
 			var loadControlAnalyzer = new LoadControlAnalyzer.Builder(algebraicModel, solver, problem, numIncrements: 1)
 			{
-				ResidualTolerance = 1E-3,
-				MaxIterationsPerIncrement = 100,
-				NumIterationsForMatrixRebuild = 1
-			}.Build();
+				ResidualTolerance = 1E-3,			// not used when earlyStopIteration > 0
+                MaxIterationsPerIncrement = 100,	// not used when earlyStopIteration > 0
+                NumIterationsForMatrixRebuild = 1,   // not used when earlyStopIteration > 0
+                earlyStopIteration = 1				// linear solution; read lastConvergedSmallStrains
+            }.Build();
 			var staticAnalyzer = new StaticAnalyzer(algebraicModel, problem, loadControlAnalyzer);
 
 			staticAnalyzer.Initialize();
@@ -273,7 +274,7 @@ namespace MGroup.Stochastic.Tests.SupportiveClasses
 			{
 				var element = (Shell8NonLinear)model.ElementsDictionary[elementId];
 				// Keep {exx, eyy, gxy} of each Gauss point
-				double[][] strains = element.lastConvergedStrains.Select(s => new[] { s[0], s[1], s[3] }).ToArray();
+				double[][] strains = element.lastConvergedSmallStrains.Select(s => new[] { s[0], s[1], s[3] }).ToArray();
 
 				// Natural coordinates of the rosette node within the element
 				int localNode = -1;

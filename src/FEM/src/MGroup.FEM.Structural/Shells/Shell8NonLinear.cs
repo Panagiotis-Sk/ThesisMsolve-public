@@ -68,9 +68,11 @@ namespace MGroup.FEM.Structural.Shells
 		private double[] bk_total = new double[8];
 
 		private double[][] GLvec; // TODO possibly gl_vec_last_converged can be saved too if strains aren't handled in tthe current way by shell material classes
+		private double[][] smallStrainVec; // Postprocessing only
 		private double[][] lastStresses;
 		public bool logStrains { get; set; } = false;
 		public double[][] lastConvergedStrains { get; private set; }
+		public double[][] lastConvergedSmallStrains { get; private set; }
 		private int stiffnessCase = 1;
 
 
@@ -537,10 +539,23 @@ namespace MGroup.FEM.Structural.Shells
 			}
 
 			GLvec = new double[nGaussPoints][];
+			smallStrainVec = new double[nGaussPoints][];
 
 			for (int j = 0; j < nGaussPoints; j++)
 			{
 				DefGradTr[j] = J_0inv[j] * J_1[j];
+
+				// Infinitesimal strain: epsilon = (F + F^T)/2 - I.
+				// Voigt order: xx, yy, zz, xy, yz, zx (engineering shear strains).
+				smallStrainVec[j] = new double[6]
+				{
+					DefGradTr[j][0, 0] - 1.0,
+					DefGradTr[j][1, 1] - 1.0,
+					DefGradTr[j][2, 2] - 1.0,
+					DefGradTr[j][0, 1] + DefGradTr[j][1, 0],
+					DefGradTr[j][1, 2] + DefGradTr[j][2, 1],
+					DefGradTr[j][2, 0] + DefGradTr[j][0, 2]
+				};
 
 				GL[j] = DefGradTr[j] * DefGradTr[j].Transpose();
 
@@ -913,12 +928,14 @@ namespace MGroup.FEM.Structural.Shells
 			if (logStrains && GLvec != null)
 			{
 				lastConvergedStrains = new double[nGaussPoints][];
+				lastConvergedSmallStrains = new double[nGaussPoints][];
 				for (int i = 0; i < nGaussPoints; i++)
 				{
 					lastConvergedStrains[i] = (double[])GLvec[i].Clone();
+					lastConvergedSmallStrains[i] = (double[])smallStrainVec[i].Clone();
 				}
 			}
-			
+
 			if (externalState != null && (externalState is IHaveStateWithValues))
 			{
 				var s = (IHaveStateWithValues)externalState;
@@ -984,8 +1001,8 @@ namespace MGroup.FEM.Structural.Shells
 			var Kt = Matrix.CreateZero(40, 40);
 			if (stiffnessCase == 1)
 			{
-				CalculateInitialConfigurationData( out double[][] tx_i);
-				CalculateStrains( tx_i);
+				CalculateInitialConfigurationData(out double[][] tx_i);
+				CalculateStrains(tx_i);
 
 				for (int npoint = 0; npoint < materialsAtGaussPoints.Length; npoint++)
 				{
