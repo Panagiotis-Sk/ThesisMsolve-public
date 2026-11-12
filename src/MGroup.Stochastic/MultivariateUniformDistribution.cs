@@ -82,21 +82,39 @@ namespace MGroup.Stochastic
 			}
 		}
 
+		// The density is constant (1/area) inside the bounds and zero outside them
+		private bool IsInsideBounds(double[] x)
+        {
+			if (x.Length != Dimension)
+            {
+				throw new ArgumentException($"Expected a vector of length {Dimension}, but got {x.Length}.", nameof(x));
+			}
+			for (int i = 0; i < x.Length; i++)
+			{
+				if (x[i] < lowerBound[i] || x[i] > upperBound[i])
+				{
+					return false;
+				}
+				}
+
+				return true;
+		}
+		
 		public override double ProbabilityDensityFunction(double[] x)
 		{
-			return 1.0 / area;
+			return IsInsideBounds(x) ? 1.0 / area : 0.0;
 		}
 
 		public override double LogProbabilityDensityFunction(double[] x)
 		{
-			return 0.0 - System.Math.Log(area);
+			return IsInsideBounds(x) ? -Math.Log(area) : double.NegativeInfinity;
 		}
 
 		public new double[][] Generate(int samples)
 		{
 			Random random = new Random();
 			var totalSamples = new double[samples][];
-			for(int i = 0; i < Dimension; i++)
+			for(int i = 0; i < samples; i++)
 			{
 				totalSamples[i] = new double[Dimension];
 				for (int j = 0; j < Dimension; j++)

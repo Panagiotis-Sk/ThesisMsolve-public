@@ -24,9 +24,17 @@ namespace MGroup.Stochastic.Bayesian
 			likelihoodFunction = CreateLikelihoodFunction();
 		}
 
-		public double PosteriorModel(double[] sample) => likelihoodFunction.LogProbabilityDensityFunction(model(sample)) + priorDistribution.LogProbabilityFunction(sample);
+        public double PosteriorModel(double[] sample)
+        {
+            double logPrior = priorDistribution.LogProbabilityFunction(sample);
+            if (double.IsNegativeInfinity(logPrior))
+            {
+                return double.NegativeInfinity;   // outside the prior support: skip the FE solve
+            }
+            return likelihoodFunction.LogProbabilityDensityFunction(model(sample)) + logPrior;
+        }
 
-		public double LikelihoodModel(double[] sample) => likelihoodFunction.LogProbabilityDensityFunction(model(sample));
+        public double LikelihoodModel(double[] sample) => likelihoodFunction.LogProbabilityDensityFunction(model(sample));
 
 		public ISampleableDistribution<double[]> PriorDistribution { get => priorDistribution; }
 

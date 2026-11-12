@@ -44,8 +44,9 @@ namespace MGroup.Stochastic.Tests
             var model = new FiniteElementModelCChannelBeamTwoLoadsExample();
             var bayesianInstance = new BayesianUpdate(model.CreateModel, prior, measurementValues, measurementError);
             var sampler = new MetropolisHastings(4, bayesianInstance.PosteriorModel, proposal);
+            sampler.initialSample = prior.Mean;   // explicit starting point: centre of the prior
             var samples = sampler.GenerateSamples(1000);
-			var mean = samples.Mean();
+			var mean = samples.Mean(0);
 			var std = samples.StandardDeviation();
 			//Assert.True(Math.Abs(mean - 1353000) < 50000);
 			//Assert.True(Math.Abs(std[0] - 100000d) < 20000);
