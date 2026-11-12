@@ -2,21 +2,28 @@ using MGroup.Constitutive.Structural;
 using MGroup.Constitutive.Structural.BoundaryConditions;
 using MGroup.Constitutive.Structural.Shells;
 using MGroup.FEM.Structural.Shells;
+using MGroup.LinearAlgebra.Matrices;
 using MGroup.MSolve.Discretization.Dofs;
 using MGroup.MSolve.Discretization.Entities;
 using MGroup.MSolve.Numerics.Integration.Quadratures;
 using MGroup.MSolve.Numerics.Interpolation.GaussPointExtrapolation;
+using MGroup.MSolve.Solution;
+using MGroup.MSolve.Solution.AlgebraicModel;
 using MGroup.NumericalAnalyzers;
 using MGroup.NumericalAnalyzers.Discretization.NonLinear;
+using MGroup.Solvers.AlgebraicModel;
 using MGroup.Solvers.Direct;
 using MGroup.Solvers.DofOrdering;
 using MGroup.Solvers.DofOrdering.Reordering;
 using MGroup.Stochastic.Tests.Commons;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Reflection;
+using System.Runtime.ConstrainedExecution;
 using static MGroup.FEM.Structural.Shells.Shell8NonLinear;
 
 namespace MGroup.Stochastic.Tests.SupportiveClasses
@@ -44,7 +51,11 @@ namespace MGroup.Stochastic.Tests.SupportiveClasses
 		private static readonly int[] leftRosetteElementIds = { 432, 996, 378, 985 };
 		private static readonly int[] rightRosetteElementIds = { 1039, 1546, 1028, 1502 };
 
-		public double[] CreateModel(double[] parameters)
+		private ISolver reusableSolver;
+        private IAlgebraicModel reusableAlgebraicModel;
+		private Model reusableModel;
+
+        public double[] CreateModel(double[] parameters)
 		{
 			double pL = parameters[0];
 			double pR = parameters[1];
@@ -232,9 +243,12 @@ namespace MGroup.Stochastic.Tests.SupportiveClasses
 			return new double[] { left[0], left[1], left[2], right[0], right[1], right[2] };
 		}
 
-		private static void SolveModel(Model model)
+		private void SolveModel(Model model)
 		{
-			var solverFactory = new SuiteSparseSolver.Factory()
+            var watch = new Stopwatch();
+			watch.Start();
+
+            var solverFactory = new SuiteSparseSolver.Factory()
 			{
 				DofOrderer = new DofOrderer(new NodeMajorDofOrderingStrategy(), new NodeMajorReordering())
 			};
@@ -250,20 +264,51 @@ namespace MGroup.Stochastic.Tests.SupportiveClasses
                 earlyStopIteration = 1				// linear solution; read lastConvergedSmallStrains
             }.Build();
 			var staticAnalyzer = new StaticAnalyzer(algebraicModel, problem, loadControlAnalyzer);
+			if (reusableSolver == null)
+			{
+				reusableModel = model;
+				reusableAlgebraicModel = algebraicModel;
+				reusableSolver = solver;
+                staticAnalyzer.Initialize();
+			}
+			else
+			{
+				model.ConnectDataStructures();
+				foreach (var element in model.EnumerateElements(0).Where(x => x is IStructuralElementType).Select(x => x as IStructuralElementType))
+				{
+					element.StiffnessMatrix();
+				}
 
-			staticAnalyzer.Initialize();
-			staticAnalyzer.Solve();
-		}
+                reusableSolver.LinearSystem.RhsVector.Clear();
+                var modelType = typeof(GlobalAlgebraicModel<SymmetricCscMatrix>).GetField("model", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                var algebraicModelTypeOfProblem = typeof(ProblemStructural).GetField("algebraicModel", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                var algebraicModelTypeOfParentAnalyzer = typeof(StaticAnalyzer).GetField("algebraicModel", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                var algebraicModelType = typeof(LoadControlAnalyzer).GetField("algebraicModel", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                var solverType = typeof(LoadControlAnalyzer).GetField("solver", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+				modelType.SetValue(reusableAlgebraicModel, model);
+                algebraicModelTypeOfProblem.SetValue(problem, reusableAlgebraicModel);
+                algebraicModelTypeOfParentAnalyzer.SetValue(staticAnalyzer, reusableAlgebraicModel);
+                algebraicModelType.SetValue(loadControlAnalyzer, reusableAlgebraicModel);
+                solverType.SetValue(loadControlAnalyzer, reusableSolver);
+                loadControlAnalyzer.Initialize(true);
+            }
 
-		// Strains {exx, eyy, gxy} in microstrain at a rosette that coincides with a corner node shared by the 4 given
-		// flange elements, on the outer surface (zeta = +1). For each element, the 4 mid-layer (zeta = 0) and the 4 top-layer
-		// (zeta = +c) Gauss points are extrapolated in-plane to the node. The 4 element values are averaged in each layer
-		// (nodal averaging), and the averages are then extrapolated linearly through the thickness to zeta = +1:
-		// e(1) = e(0) + [e(c) - e(0)] / c.
-		// Strain vector per Gauss point: [E11, E22, E33, 2E12, 2E23, 2E31] in global Cartesian axes (index 3 = gxy).
-		// NOTE: ExtrapolationGaussLegendre2x2 assumes the Gauss point order of GaussLegendre2D 2x2 (Xi fastest, then Eta).
-		//       Each zeta layer of GaussLegendre3D(2, 2, 3) (indices 4-7 and 8-11) has the same order.
-		private static double[] ComputeRosetteStrains(Model model, int[] elementIds, double x, double y)
+            staticAnalyzer.Solve();
+            Debug.WriteLine($"Elapsed time: {watch.ElapsedMilliseconds}. RHS Norm: {loadControlAnalyzer.CurrentAnalysisLinearSystemRhs.Norm2()}");
+            //reusableSolver = null;
+
+            watch.Stop();
+        }
+
+        // Strains {exx, eyy, gxy} in microstrain at a rosette that coincides with a corner node shared by the 4 given
+        // flange elements, on the outer surface (zeta = +1). For each element, the 4 mid-layer (zeta = 0) and the 4 top-layer
+        // (zeta = +c) Gauss points are extrapolated in-plane to the node. The 4 element values are averaged in each layer
+        // (nodal averaging), and the averages are then extrapolated linearly through the thickness to zeta = +1:
+        // e(1) = e(0) + [e(c) - e(0)] / c.
+        // Strain vector per Gauss point: [E11, E22, E33, 2E12, 2E23, 2E31] in global Cartesian axes (index 3 = gxy).
+        // NOTE: ExtrapolationGaussLegendre2x2 assumes the Gauss point order of GaussLegendre2D 2x2 (Xi fastest, then Eta).
+        //       Each zeta layer of GaussLegendre3D(2, 2, 3) (indices 4-7 and 8-11) has the same order.
+        private static double[] ComputeRosetteStrains(Model model, int[] elementIds, double x, double y)
 		{
 			const double toMicrostrain = 1e6;
 			double c = Math.Sqrt(3.0 / 5.0);
