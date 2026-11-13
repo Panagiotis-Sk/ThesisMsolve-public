@@ -274,10 +274,17 @@ namespace MGroup.Stochastic.Tests.SupportiveClasses
 			else
 			{
 				model.ConnectDataStructures();
-				foreach (var element in model.EnumerateElements(0).Where(x => x is IStructuralElementType).Select(x => x as IStructuralElementType))
-				{
-					element.StiffnessMatrix();
-				}
+                //foreach (var element in model.EnumerateElements(0).Where(x => x is IStructuralElementType).Select(x => x as IStructuralElementType))
+                //{
+                //	element.StiffnessMatrix();
+                //}
+                var method = typeof(Shell8NonLinear).GetMethod("CalculateInitialConfigurationData", BindingFlags.NonPublic | BindingFlags.Instance);
+                double[][] tx_i = null;
+                object[] args = new object[] { tx_i };
+                foreach (var element in model.EnumerateElements(0).Where(x => x is Shell8NonLinear).Select(x => x as Shell8NonLinear))
+                {
+                    method.Invoke(element, args);
+                }
 
                 reusableSolver.LinearSystem.RhsVector.Clear();
                 var modelType = typeof(GlobalAlgebraicModel<SymmetricCscMatrix>).GetField("model", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
