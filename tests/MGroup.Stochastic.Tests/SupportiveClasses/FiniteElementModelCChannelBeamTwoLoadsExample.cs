@@ -237,11 +237,11 @@ namespace MGroup.Stochastic.Tests.SupportiveClasses
 
 			SolveModel(model);
 
-			// Feature vector in the same order as the paper: {exx_L, eyy_L, gxy_L, exx_R, eyy_R, gxy_R}
-			var left = ComputeRosetteStrains(model, leftRosetteElementIds, xLeftRosette, yLeftRosette);
-			var right = ComputeRosetteStrains(model, rightRosetteElementIds, xRightRosette, yRightRosette);
-			return new double[] { left[0], left[1], left[2], right[0], right[1], right[2] };
-		}
+            // Feature vector in the same order as the paper: {exx_L, eyy_L, gxy_L, exx_R, eyy_R, gxy_R}
+            var strainsL = ComputeRosetteStrains(model, leftRosetteElementIds, xLeftRosette, yLeftRosette);
+            var strainsR = ComputeRosetteStrains(model, rightRosetteElementIds, xRightRosette, yRightRosette);
+            return new double[] { strainsL[0], strainsL[1], strainsL[2], strainsR[0], strainsR[1], strainsR[2] };
+        }
 
 		private void SolveModel(Model model)
 		{
