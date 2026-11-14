@@ -249,10 +249,13 @@ namespace MGroup.Stochastic.Tests.SupportiveClasses
 			watch.Start();
 
             var solverFactory = new SuiteSparseSolver.Factory()
-			{
-				DofOrderer = new DofOrderer(new NodeMajorDofOrderingStrategy(), new NodeMajorReordering())
-			};
-			var algebraicModel = solverFactory.BuildAlgebraicModel(model);
+            {
+                // No element-to-DOF map cache: a new Model (new element objects) is created at every call while the
+                // algebraic model is reused, so a cache keyed by element reference would keep every old model in memory.
+                DofOrderer = new DofOrderer(new NodeMajorDofOrderingStrategy(), new NodeMajorReordering(),
+                    cacheElementToSubdomainDofMaps: false)
+            };
+            var algebraicModel = solverFactory.BuildAlgebraicModel(model);
 			var solver = solverFactory.BuildSolver(algebraicModel);
 			var problem = new ProblemStructural(model, algebraicModel);
 
