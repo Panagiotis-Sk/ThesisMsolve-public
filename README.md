@@ -97,7 +97,7 @@ containing the run settings. The number of samples is set in the test (`Generate
 ## Thesis
 
 **Structural Load Identification on a C-channel Beam via MCMC Bayesian Updating**
-Panagiotis <Surname>, MSc thesis, NTUA, 2026. Supervisor: Prof. Vissarion Papadopoulos.
+Panagiotis Sakkoulis, MSc thesis, NTUA, 2026. Supervisor: Prof. Vissarion Papadopoulos.
 Link to the thesis: will be added once available.
 
 ## Acknowledgements
