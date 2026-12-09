@@ -28,8 +28,10 @@ for each load parameter, including correlations between them.
 
 Experimental strain data: Silionis & Anyfantis (2023), *Probabilistic Engineering Mechanics*.
 
-![Vertical displacement field](docs/displacements_z.png)
-*Vertical displacement field of the loaded beam computed with the shell FE model (visualized in ParaView).*
+![Beam geometry, sensors and uncertain loads](docs/beam_geometry.png)
+*Geometry of the simply supported C-channel beam (dimensions in mm): (a) positions of the two triaxial strain rosettes
+and the loading zones LZ1, LZ2; (b) the two point loads, whose magnitudes and positions have uniform priors;
+(c) cross-section.*
 
 ## My contributions
 
@@ -97,7 +99,7 @@ containing the run settings. The number of samples is set in the test (`Generate
 ## Thesis
 
 **Structural Load Identification on a C-channel Beam via MCMC Bayesian Updating**
-Panagiotis Sakkoulis, MSc thesis, NTUA, 2026. Supervisor: Prof. Vissarion Papadopoulos.
+Panagiotis <Surname>, MSc thesis, NTUA, 2026. Supervisor: Prof. Vissarion Papadopoulos.
 Link to the thesis: will be added once available.
 
 ## Acknowledgements
